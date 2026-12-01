@@ -3,15 +3,13 @@ import { useEffect, useState } from 'react';
 
 /* Προτιμήσεις της εφαρμογής (Προφίλ → Ρυθμίσεις), αποθηκευμένες στη συσκευή.
    Η εμφάνιση (ανοιχτή/σκούρα) είναι στο lib/theme.ts. */
-/* Ειδοποιήσεις: ποιες θέλει ο χρήστης και πόσα λεπτά πριν το ραντεβού έρχεται η υπενθύμιση. */
+/* Ειδοποιήσεις: υπενθύμιση (profiles.remind_min) και μηνύματα καταστημάτων (profiles.shop_msgs, 026)· η βάση είναι η αλήθεια, εδώ μόνο αντίγραφο. */
 export type Prefs = {
   reduceMotion: boolean;
-  nRemind: boolean; nRemindMin: number; nWaitlist: boolean; nChanges: boolean; nPacks: boolean; nPromos: boolean;
-  nBizBookings: boolean; nBizDaily: boolean; nBizDailyAt: string;
+  nRemind: boolean; nRemindMin: number; nPromos: boolean;
 };
 const KEY = 'prefs.v1';
-const P: Prefs = { reduceMotion: false, nRemind: true, nRemindMin: 1440, nWaitlist: true, nChanges: true, nPacks: true, nPromos: false,
-  nBizBookings: true, nBizDaily: true, nBizDailyAt: '08:00' };
+const P: Prefs = { reduceMotion: false, nRemind: true, nRemindMin: 1440, nPromos: true };
 const subs = new Set<() => void>();
 AsyncStorage.getItem(KEY).then((v) => { if (v) { Object.assign(P, JSON.parse(v)); subs.forEach((f) => f()); } }).catch(() => {});
 

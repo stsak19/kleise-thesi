@@ -22,7 +22,7 @@ type Key = 'me' | 'look' | 'notify' | 'biz' | 'help';
 const SECTIONS: { key: Key; icon: IconName; label: string; sub: string }[] = [
   { key: 'me', icon: 'user', label: 'Τα στοιχεία μου', sub: 'Όνομα, κινητό, κωδικός και διαγραφή λογαριασμού.' },
   { key: 'look', icon: 'eye', label: 'Εμφάνιση', sub: 'Η «Αυτόματα» ακολουθεί τη ρύθμιση του υπολογιστή.' },
-  { key: 'notify', icon: 'bell', label: 'Ειδοποιήσεις', sub: 'Έρχονται στο κινητό, ακόμα κι όταν η εφαρμογή είναι κλειστή.' },
+  { key: 'notify', icon: 'bell', label: 'Ειδοποιήσεις', sub: 'Τις βρίσκεις στις Κρατήσεις σου.' },
   { key: 'biz', icon: 'store', label: 'Για επιχειρήσεις', sub: 'Πρόγραμμα, κρατήσεις, μηνύματα και σελίδα του καταστήματός σου.' },
   { key: 'help', icon: 'gear', label: 'Βοήθεια', sub: 'Δες ξανά πώς δουλεύει η εφαρμογή.' },
 ];

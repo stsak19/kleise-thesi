@@ -5,7 +5,6 @@ import { Pressable, View } from 'react-native';
 import { Text } from '../Txt';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { getMode as appMode } from '../mode';
 import { say } from '../alert';
 import { replayIntro } from '../Intro';
 import { setPref, usePrefs } from '../prefs';
@@ -15,7 +14,7 @@ import { Btn, C, Group, Icon, Input, Row, Section, SwitchRow, alpha, shadow } fr
 import { signOut, usePerson } from './data';
 import { useDeletion } from '../account/deletion';
 import { useIsAdmin } from '../admin/data';
-import { AmountPick, TimeBtn } from '../TimePick';
+import { AmountPick } from '../TimePick';
 import { useInstall } from '../pwa';
 import { LangPicker } from '../i18n/LangPicker';
 
@@ -126,26 +125,32 @@ function useRemindSync() {
   };
 }
 
-/* Ειδοποιήσεις στο κινητό: ποιες θέλει ο πελάτης (και η επιχείρηση, όταν είναι σε λειτουργία επιχείρησης). */
+/* «Μηνύματα καταστημάτων» (026_shop_messages_optout.sql): γράφεται στο profiles.shop_msgs και η βάση (owner_notify)
+   δεν στέλνει μηνύματα καταστημάτων σε όποιον το έχει κλειστό. Χωρίς το 026 απλώς δεν γράφεται. */
+function useShopMsgsSync() {
+  const uid = usePerson().uid;
+  useEffect(() => {
+    if (!uid) return;
+    sb.from('profiles').select('shop_msgs').eq('id', uid).maybeSingle().then(({ data, error }) => {
+      if (error || !data || (data as any).shop_msgs == null) return;
+      setPref('nPromos', !!(data as any).shop_msgs);
+    });
+  }, [uid]);
+  return (on: boolean) => {
+    setPref('nPromos', on);
+    if (uid) sb.from('profiles').update({ shop_msgs: on }).eq('id', uid).then(() => {});
+  };
+}
+
+/* Ειδοποιήσεις (έλεγχος 2026-12-01): μόνο όσα δουλεύουν πραγματικά. Push δεν υπάρχει ακόμα, οπότε οι ειδοποιήσεις
+   φαίνονται μέσα στην εφαρμογή (Κρατήσεις). Οι αυτόματες (ακύρωση από το κατάστημα, θέση από αναμονή, πακέτα) έρχονται πάντα. */
 export function NotifyPrefs({ bare }: { bare?: boolean } = {}) {
   const p = usePrefs();
-  const biz = appMode() === 'biz';
   const remind = useRemindSync();
+  const shopMsgs = useShopMsgsSync();
   return (
     <>
-      {!bare && <Section title="Ειδοποιήσεις" sub="Έρχονται στο κινητό, ακόμα κι όταν η εφαρμογή είναι κλειστή." />}
-      {biz && (
-        <Group>
-          <SwitchRow label="Νέες κρατήσεις και ακυρώσεις" sub="Και αιτήματα πακέτων, νέοι πελάτες για έγκριση" value={p.nBizBookings} onChange={(v) => setPref('nBizBookings', v)} />
-          <SwitchRow label="Η μέρα σου, κάθε πρωί" sub={`Στις ${p.nBizDailyAt}: πόσα ραντεβού έχεις και ποιο είναι το πρώτο`} value={p.nBizDaily} onChange={(v) => setPref('nBizDaily', v)} last={!p.nBizDaily} />
-          {p.nBizDaily && (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingBottom: 14 }}>
-              <Text style={{ flex: 1, color: C.mute, fontWeight: '600', fontSize: 13 }}>Ώρα ειδοποίησης</Text>
-              <TimeBtn small value={p.nBizDailyAt} title="Η μέρα σου" sub="Τι ώρα να σου έρχεται η σύνοψη" onChange={(v) => setPref('nBizDailyAt', v)} />
-            </View>
-          )}
-        </Group>
-      )}
+      {!bare && <Section title="Ειδοποιήσεις" sub="Τις βρίσκεις στις Κρατήσεις σου." />}
       <Group>
         <SwitchRow label="Υπενθύμιση ραντεβού" sub="Στις Κρατήσεις σου, πριν από κάθε ραντεβού (προεπιλογή: την προηγούμενη μέρα)" value={p.nRemind} onChange={(v) => remind(v, p.nRemindMin)} last={!p.nRemind} />
         {p.nRemind && (
@@ -154,11 +159,9 @@ export function NotifyPrefs({ bare }: { bare?: boolean } = {}) {
               sheetTitle="Υπενθύμιση" sheetSub="Πόση ώρα πριν από το ραντεβού;" />
           </View>
         )}
-        <SwitchRow label="Θέση από αναμονή" sub="Όταν σου κλείνεται θέση αυτόματα" value={p.nWaitlist} onChange={(v) => setPref('nWaitlist', v)} />
-        <SwitchRow label="Αλλαγές από το κατάστημα" sub="Ακύρωση, αλλαγή ώρας, έγκριση" value={p.nChanges} onChange={(v) => setPref('nChanges', v)} />
-        <SwitchRow label="Πακέτα" sub="Ενεργοποίηση, λίγες επισκέψεις, λήξη" value={p.nPacks} onChange={(v) => setPref('nPacks', v)} />
-        <SwitchRow label="Μηνύματα καταστημάτων" sub="Ανακοινώσεις και προσφορές" value={p.nPromos} onChange={(v) => setPref('nPromos', v)} last />
+        <SwitchRow label="Μηνύματα καταστημάτων" sub="Ανακοινώσεις και προσφορές, μόνο από καταστήματα όπου έχεις κλείσει" value={p.nPromos} onChange={shopMsgs} last />
       </Group>
+      <Text style={{ color: C.mute, fontSize: 13, lineHeight: 18, paddingHorizontal: 4 }}>Ακυρώσεις από το κατάστημα, θέση από αναμονή και ό,τι αφορά τα πακέτα σου έρχονται πάντα.</Text>
     </>
   );
 }
