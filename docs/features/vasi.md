@@ -3,7 +3,7 @@
 - Project Supabase **`tfuuleuzsahipzgtbuuo`** (του Στάθη). URL και publishable key στο `app.json` → `extra` (δημόσια, προστατεύονται από RLS).
 - Αρχικό σχήμα: `supabase/schema.sql`. Κάθε νέο χαρακτηριστικό = **νέο αρχείο** `supabase/migrations/NNN_<όνομα>.sql`, που μπορεί να ξανατρέξει (`if not exists`, `create or replace`).
 - Τρέχουν με τη σειρά στο SQL Editor της Supabase **μετά το Merge**. Από το 025 κάθε migration τελειώνει με `select mark_migration(N, 'NNN_όνομα');` και γράφεται στον πίνακα `applied_migrations`· το `npm run allages` ρωτά τη βάση (`applied_migrations_list`, δημόσιο κλειδί) και λέει ποια αρχεία του `main` δεν έχουν τρέξει ακόμα. Το CI (`scripts/elegxos-sql.sh`) αποτυγχάνει αν λείπει η γραμμή. Η εφαρμογή αντέχει όσα δεν έχουν τρέξει ακόμα: δείχνει προειδοποίηση αντί να σπάσει.
-- Επόμενος ελεύθερος αριθμός: **029** (τα 022–025 τα έχουν πάρει τα PR του Λεωνίδα της 2026-11-20). Πριν τον πάρεις, κοίτα και τα ανοιχτά PR.
+- Επόμενος ελεύθερος αριθμός: **030** (τα 022–025 τα έχουν πάρει τα PR του Λεωνίδα της 2026-11-20). Πριν τον πάρεις, κοίτα και τα ανοιχτά PR.
 - Πριν το Merge: το workflow «Έλεγχος SQL» τρέχει όλα τα migrations σε άδεια βάση. Τοπικά: `npm run elegxos:sql`. Αν ένα migration χρειάζεται κάτι της Supabase που λείπει, πρόσθεσέ το στο `supabase/ci/stubs.sql` (ποτέ στην πραγματική βάση).
 - Ασφάλεια: RLS σε κάθε πίνακα, ενέργειες με `security definer` συναρτήσεις που ελέγχουν `auth.uid()`. Κανένα service key στην εφαρμογή.
 
@@ -40,6 +40,7 @@
 | 026 | Ο πελάτης κλείνει τα μηνύματα καταστημάτων (profiles.shop_msgs, owner_notify τα σέβεται) | μετά το 025 |
 | 027 | Ραντεβού από την επιχείρηση χωρίς λογαριασμό και κλειστές ώρες (owner_entries, owner_add_entry, owner_busy· slot_taken/staff_free_at/owner_day/owner_set_status τα μετράνε)· διόρθωση διπλής κράτησης σε κατάστημα χωρίς ομάδα | μετά το 026 |
 | 028 | Αλλαγή ώρας ραντεβού: `reschedule_booking` (πελάτης ως το όριο ακύρωσης σε ελεύθερη ώρα, επιχείρηση και για ραντεβού χωρίς λογαριασμό), `move_target` | μετά το 027 |
+| 029 | Push στην ιστοσελίδα: `push_subs`, `save_push_sub`, `notifications.pushed_at`, trigger που καλεί την Edge Function `push` (pg_net). Θέλει και τη function + 3 secrets | μετά το 028 |
 
 ## Edge Functions
 `supabase/functions/viva-pay`, `viva-webhook`: ανεβαίνουν με επικόλληση στο Supabase → Edge Functions. Secrets μόνο εκεί. Δες paketa-pliromes.md.

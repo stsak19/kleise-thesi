@@ -16,6 +16,7 @@ import { useDeletion } from '../account/deletion';
 import { useIsAdmin } from '../admin/data';
 import { AmountPick } from '../TimePick';
 import { useInstall } from '../pwa';
+import { usePush } from '../push';
 import { LangPicker } from '../i18n/LangPicker';
 
 /* Μικρογραφία οθόνης στα χρώματα μιας παλέτας (για την επιλογή εμφάνισης). */
@@ -148,9 +149,24 @@ export function NotifyPrefs({ bare }: { bare?: boolean } = {}) {
   const p = usePrefs();
   const remind = useRemindSync();
   const shopMsgs = useShopMsgsSync();
+  const push = usePush();
+  const toggle = async (v: boolean) => {
+    if (!v) return push.disable();
+    const err = await push.enable();
+    if (err === 'denied') say('Οι ειδοποιήσεις είναι μπλοκαρισμένες', 'Άνοιξέ τες από τις ρυθμίσεις του browser για αυτή τη σελίδα και ξαναδοκίμασε.');
+    else if (err && err !== 'dismissed') say('Δεν άνοιξαν οι ειδοποιήσεις', 'Δοκίμασε ξανά σε λίγο.');
+  };
   return (
     <>
       {!bare && <Section title="Ειδοποιήσεις" sub="Τις βρίσκεις στις Κρατήσεις σου." />}
+      {push.state !== 'unsupported' && (
+        <Group>
+          {push.state === 'install'
+            ? <Row icon="bell" title="Στη συσκευή" sub="Στο iPhone: Κοινοποίηση → «Στην οθόνη Αφετηρίας», άνοιξε την εφαρμογή από εκεί και γύρνα εδώ." last />
+            : <SwitchRow label="Στη συσκευή" sub={push.state === 'denied' ? 'Μπλοκαρισμένες στον browser. Άνοιξέ τες από τις ρυθμίσεις του για αυτή τη σελίδα.' : 'Έρχονται και με την εφαρμογή κλειστή'}
+                value={push.state === 'on'} onChange={toggle} last />}
+        </Group>
+      )}
       <Group>
         <SwitchRow label="Υπενθύμιση ραντεβού" sub="Στις Κρατήσεις σου, πριν από κάθε ραντεβού (προεπιλογή: την προηγούμενη μέρα)" value={p.nRemind} onChange={(v) => remind(v, p.nRemindMin)} last={!p.nRemind} />
         {p.nRemind && (

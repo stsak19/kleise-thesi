@@ -237,4 +237,10 @@ export const EN: Record<string, string> = {
   'Το {0} δέχεται ακυρώσεις έως {1} πριν. Αν δεν μπορείς να έρθεις, ενημέρωσέ τους.': '{0} accepts cancellations up to {1} before. If you can\'t make it, let them know.',
   'Το {0} δέχεται αλλαγές έως {1} πριν. Αν δεν μπορείς να έρθεις, πάρε τους τηλέφωνο.': '{0} accepts changes up to {1} before. If you can\'t make it, give them a call.',
   'Το {0} δέχεται αλλαγές έως {1} πριν. Αν δεν μπορείς να έρθεις, ενημέρωσέ τους.': '{0} accepts changes up to {1} before. If you can\'t make it, let them know.',
+  // Push στη συσκευή (029)
+  'Στη συσκευή': 'On this device', 'Έρχονται και με την εφαρμογή κλειστή': 'They arrive even when the app is closed',
+  'Στο iPhone: Κοινοποίηση → «Στην οθόνη Αφετηρίας», άνοιξε την εφαρμογή από εκεί και γύρνα εδώ.': 'On iPhone: Share → “Add to Home Screen”, open the app from there and come back here.',
+  'Μπλοκαρισμένες στον browser. Άνοιξέ τες από τις ρυθμίσεις του για αυτή τη σελίδα.': 'Blocked in your browser. Allow them in its settings for this site.',
+  'Οι ειδοποιήσεις είναι μπλοκαρισμένες': 'Notifications are blocked', 'Άνοιξέ τες από τις ρυθμίσεις του browser για αυτή τη σελίδα και ξαναδοκίμασε.': 'Allow them in your browser settings for this site and try again.',
+  'Δεν άνοιξαν οι ειδοποιήσεις': 'Notifications were not turned on', 'Δοκίμασε ξανά σε λίγο.': 'Try again in a moment.',
 };

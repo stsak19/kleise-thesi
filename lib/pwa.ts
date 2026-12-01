@@ -13,7 +13,7 @@ const subs = new Set<() => void>();
 const ping = () => subs.forEach((f) => f());
 
 /* Η βάση της σελίδας (π.χ. /kleise-thesi ή /kleise-thesi/pr-preview/pr-12), από το script της εφαρμογής. */
-function base() {
+export function base() {
   const src = (document.querySelector('script[src*="/_expo/"]') as HTMLScriptElement | null)?.getAttribute('src') ?? '';
   const i = src.indexOf('/_expo/');
   return i > 0 ? src.slice(0, i) : '';
@@ -43,8 +43,8 @@ export function setupPwa() {
 /* Το χρώμα της μπάρας του browser ακολουθεί το φόντο (ανοιχτή/σκούρα εμφάνιση). */
 export function setThemeColor() { if (WEB) tag('meta', { name: 'theme-color', content: C.bg }); }
 
-const standalone = () => WEB && (window.matchMedia?.('(display-mode: standalone)').matches || (navigator as any).standalone === true);
-const isIos = () => WEB && /iphone|ipad|ipod/i.test(navigator.userAgent) && !/crios|fxios/i.test(navigator.userAgent);
+export const standalone = () => WEB && (window.matchMedia?.('(display-mode: standalone)').matches || (navigator as any).standalone === true);
+export const isIos = () => WEB && /iphone|ipad|ipod/i.test(navigator.userAgent) && !/crios|fxios/i.test(navigator.userAgent);
 
 /* Για το κουμπί: can = ο browser δίνει έτοιμο παράθυρο εγκατάστασης· ios = Safari, θέλει «Κοινοποίηση → Στην οθόνη Αφετηρίας»· installed = ανοίχτηκε ήδη ως εφαρμογή. */
 export function useInstall() {

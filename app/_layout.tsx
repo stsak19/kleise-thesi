@@ -19,6 +19,7 @@ setupPwa(); // μόνο στο web: manifest και εικονίδια για «
 import { loadLang, onLang } from '../lib/i18n';
 import { installErrorHandlers, report, setErrorPath } from '../lib/errors';
 import { Text } from '../lib/Txt';
+import { resyncPush } from '../lib/push';
 import type { ErrorBoundaryProps } from 'expo-router';
 
 installErrorHandlers(); // σφάλματα από τις συσκευές → super admin «Σφάλματα» (lib/errors.ts, migration 024)
@@ -52,6 +53,8 @@ function Gate() {
   const path = usePathname();
   const router = useRouter();
   here = path; setErrorPath(path);
+  // Push (029): η συσκευή που έχει ήδη άδεια γράφεται στον λογαριασμό που συνδέθηκε.
+  useEffect(() => { if (session) resyncPush(); }, [session?.user.id]);
   useEffect(() => {
     if (!restore || !session) return;
     const to = restore; restore = null;
