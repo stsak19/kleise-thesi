@@ -3,7 +3,7 @@
 - Project Supabase **`tfuuleuzsahipzgtbuuo`** (του Στάθη). URL και publishable key στο `app.json` → `extra` (δημόσια, προστατεύονται από RLS).
 - Αρχικό σχήμα: `supabase/schema.sql`. Κάθε νέο χαρακτηριστικό = **νέο αρχείο** `supabase/migrations/NNN_<όνομα>.sql`, που μπορεί να ξανατρέξει (`if not exists`, `create or replace`).
 - Τρέχουν με τη σειρά στο SQL Editor της Supabase **μετά το Merge**. Από το 025 κάθε migration τελειώνει με `select mark_migration(N, 'NNN_όνομα');` και γράφεται στον πίνακα `applied_migrations`· το `npm run allages` ρωτά τη βάση (`applied_migrations_list`, δημόσιο κλειδί) και λέει ποια αρχεία του `main` δεν έχουν τρέξει ακόμα. Το CI (`scripts/elegxos-sql.sh`) αποτυγχάνει αν λείπει η γραμμή. Η εφαρμογή αντέχει όσα δεν έχουν τρέξει ακόμα: δείχνει προειδοποίηση αντί να σπάσει.
-- Επόμενος ελεύθερος αριθμός: **027** (τα 022–025 τα έχουν πάρει τα PR του Λεωνίδα της 2026-11-20). Πριν τον πάρεις, κοίτα και τα ανοιχτά PR.
+- Επόμενος ελεύθερος αριθμός: **028** (τα 022–025 τα έχουν πάρει τα PR του Λεωνίδα της 2026-11-20). Πριν τον πάρεις, κοίτα και τα ανοιχτά PR.
 - Πριν το Merge: το workflow «Έλεγχος SQL» τρέχει όλα τα migrations σε άδεια βάση. Τοπικά: `npm run elegxos:sql`. Αν ένα migration χρειάζεται κάτι της Supabase που λείπει, πρόσθεσέ το στο `supabase/ci/stubs.sql` (ποτέ στην πραγματική βάση).
 - Ασφάλεια: RLS σε κάθε πίνακα, ενέργειες με `security definer` συναρτήσεις που ελέγχουν `auth.uid()`. Κανένα service key στην εφαρμογή.
 
@@ -38,6 +38,7 @@
 | 024 | Σφάλματα από τις συσκευές (client_errors, log_client_error, admin_errors, cron καθαρισμού) | μετά το 010 |
 | 025 | Ποια migrations έχουν τρέξει (applied_migrations, mark_migration, applied_migrations_list) | μετά τα 001–021 |
 | 026 | Ο πελάτης κλείνει τα μηνύματα καταστημάτων (profiles.shop_msgs, owner_notify τα σέβεται) | μετά το 025 |
+| 027 | Ραντεβού από την επιχείρηση χωρίς λογαριασμό και κλειστές ώρες (owner_entries, owner_add_entry, owner_busy· slot_taken/staff_free_at/owner_day/owner_set_status τα μετράνε)· διόρθωση διπλής κράτησης σε κατάστημα χωρίς ομάδα | μετά το 026 |
 
 ## Edge Functions
 `supabase/functions/viva-pay`, `viva-webhook`: ανεβαίνουν με επικόλληση στο Supabase → Edge Functions. Secrets μόνο εκεί. Δες paketa-pliromes.md.

@@ -5,7 +5,7 @@ import { Text } from './Txt';
 import { C, Icon, alpha } from './ui';
 
 /* Φύλλο που ανεβαίνει από κάτω σε όλο σχεδόν το ύψος (κινητό). Κλείνει με το ✕ ή σέρνοντάς το προς τα κάτω
-   (από πάνω, ή από το περιεχόμενο όταν είναι στην αρχή του). Το χρησιμοποιούν η προεπισκόπηση του οδηγού και το ⓘ του καταστήματος. */
+   (από πάνω, ή από το περιεχόμενο όταν είναι στην αρχή του). Σε φαρδιά οθόνη στέκεται στη μέση, ως 640px. Το χρησιμοποιούν η προεπισκόπηση του οδηγού και το ⓘ του καταστήματος. */
 export function DragSheet({ title, sub, onClose, footer, children }:
   { title: string; sub?: string; onClose: () => void; footer?: React.ReactNode; children: React.ReactNode }) {
   const { top, bottom } = useSafeAreaInsets();
@@ -28,7 +28,7 @@ export function DragSheet({ title, sub, onClose, footer, children }:
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
       <View style={{ flex: 1, paddingTop: top + 10 }}>
         <Animated.View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: alpha('#000000', 0.35), opacity: dim }} />
-        <Animated.View {...pan.panHandlers} style={{ flex: 1, backgroundColor: C.bg, borderTopLeftRadius: 26, borderTopRightRadius: 26, overflow: 'hidden', transform: [{ translateY: y }] }}>
+        <Animated.View {...pan.panHandlers} style={{ flex: 1, width: '100%', maxWidth: 640, alignSelf: 'center', backgroundColor: C.bg, borderTopLeftRadius: 26, borderTopRightRadius: 26, overflow: 'hidden', transform: [{ translateY: y }] }}>
           <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: C.line, marginTop: 8 }} />
           <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingTop: 8, paddingBottom: 12, gap: 12 }}>
             <View style={{ flex: 1, minWidth: 0 }}>

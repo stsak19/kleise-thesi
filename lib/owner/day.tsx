@@ -1,6 +1,6 @@
 import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Text } from '../Txt';
 import { say } from '../alert';
@@ -8,6 +8,7 @@ import { rpc } from '../supabase';
 import { styleOf } from '../presets';
 import { Avatar, Btn, C, Card, Empty, Icon, Pill, alpha, iso, price, s } from '../ui';
 import { Face } from './hub';
+import { AddButton, BlockRow, GapRow, type Gap } from './entry';
 
 /* Το πρόγραμμα της ημέρας με τον τρόπο του Gym Schedule:
    λωρίδα ημερών (μία βδομάδα πίσω, μπροστά όσο ανοίγει το κατάστημα), μεγάλος τίτλος ημέρας,
@@ -64,10 +65,12 @@ const Mini = ({ n, label, on, onPress, color }: { n: number | string; label: str
 );
 
 /* Ομαδοποίηση: μία κάρτα ανά ώρα· στα τμήματα μία ανά ώρα και μάθημα. */
-export type Slot = { key: string; time: string; list: any[]; cls: boolean; cap: number; title?: string; staff?: string | null; color?: string | null };
+export type Slot = { key: string; time: string; list: any[]; cls: boolean; cap: number; title?: string; staff?: string | null; color?: string | null; block?: any };
 export function slotsOf(day: any[], staffCount: number): Slot[] {
   const out: Slot[] = [];
   day.forEach((b) => {
+    // Κλειστή ώρα (027): δική της γραμμή, δεν μπαίνει μαζί με τα ραντεβού.
+    if (b.kind === 'block') { out.push({ key: 'block|' + b.id, time: b.time, list: [], cls: false, cap: 0, block: b }); return; }
     const cls = (b.capacity ?? 1) > 1;
     const key = b.time + (cls ? '|' + b.service_id : '');
     let g = out.find((x) => x.key === key);
@@ -82,8 +85,8 @@ export function slotsOf(day: any[], staffCount: number): Slot[] {
 const seated = (l: any[]) => l.filter((b) => b.status !== 'no_show' && b.status !== 'cancelled').length;
 
 /* Το μπλοκ που μένει καρφωμένο πάνω: λωρίδα, τίτλος ημέρας, κουτάκια, «Οι ώρες της ημέρας». */
-export function DayHead({ biz, date, setDate, day, slots, detail, setDetail, extra }:
-  { biz: any; date: string; setDate: (d: string) => void; day: any[]; slots: Slot[]; detail: string | null; setDetail: (d: string | null) => void; extra?: React.ReactNode }) {
+export function DayHead({ biz, date, setDate, day, slots, detail, setDetail, extra, onAdd }:
+  { biz: any; date: string; setDate: (d: string) => void; day: any[]; slots: Slot[]; detail: string | null; setDetail: (d: string | null) => void; extra?: React.ReactNode; onAdd?: () => void }) {
   const today = iso(new Date());
   const live = day.filter((b) => b.status !== 'cancelled');
   const came = live.filter((b) => b.status === 'attended').length;
@@ -96,13 +99,14 @@ export function DayHead({ biz, date, setDate, day, slots, detail, setDetail, ext
   return (
     <View style={{ backgroundColor: C.bg, marginHorizontal: -20, paddingHorizontal: 20, paddingTop: 6, paddingBottom: 10, gap: 12, borderBottomWidth: 1, borderBottomColor: C.line }}>
       <DaysBar value={date} onChange={(d) => { setDate(d); setDetail(null); }} ahead={Math.max(7, biz.max_days_ahead ?? 14)} />
-      <View style={[s.row, { justifyContent: 'space-between' }]}>
+      <View style={[s.row, { justifyContent: 'space-between', gap: 8 }]}>
         <Text style={{ color: C.text, fontSize: 22, fontWeight: '900', letterSpacing: -0.6, flex: 1 }} numberOfLines={1}>{fmtDayLong(date)}</Text>
         {date !== today && (
           <Pressable onPress={() => { setDate(today); setDetail(null); }} hitSlop={8} style={({ pressed }) => ({ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999, backgroundColor: C.soft, opacity: pressed ? 0.7 : 1 })}>
             <Text style={{ color: C.text, fontWeight: '700', fontSize: 14 }}>Σήμερα</Text>
           </Pressable>
         )}
+        {!!onAdd && date >= today && <AddButton label={classes ? 'Κράτηση' : 'Ραντεβού'} onPress={onAdd} />}
       </View>
       <View style={[s.row, { gap: 8 }]}>
         <Mini n={live.length} label={classes ? 'Κρατήσεις' : 'Ραντεβού'} on={detail === 'all'} onPress={() => toggle('all')} />
@@ -215,7 +219,8 @@ export function DidTheyCome({ day, onChange }: { day: any[]; onChange: () => voi
 
 /* Οι ώρες της ημέρας: κάθε ώρα μία κάρτα με μεγάλη ώρα, μπάρα πληρότητας και «Χ από Υ θέσεις · Ζ ήρθαν».
    Πάτημα → ανοίγει από κάτω η λίστα με τους πελάτες και τα κουμπιά. Ανοιχτή μία κάθε φορά. */
-export function HourList({ biz, date, slots, onChange, closed }: { biz: any; date: string; slots: Slot[]; onChange: () => void; closed?: boolean }) {
+export function HourList({ biz, date, slots, onChange, closed, gaps = [], onAdd }:
+  { biz: any; date: string; slots: Slot[]; onChange: () => void; closed?: boolean; gaps?: Gap[]; onAdd?: (t: string) => void }) {
   const router = useRouter();
   const brand = styleOf(biz).color;
   const [open, setOpen] = useState<string | null>(null);
@@ -224,7 +229,8 @@ export function HourList({ biz, date, slots, onChange, closed }: { biz: any; dat
   // Στο σήμερα ανοίγει μόνη της η ώρα που τρέχει ή η επόμενη.
   useEffect(() => {
     if (date !== today) { setOpen(null); return; }
-    const next = slots.find((g) => g.time >= now) ?? slots[slots.length - 1];
+    const real = slots.filter((g) => !g.block);
+    const next = real.find((g) => g.time >= now) ?? real[real.length - 1];
     setOpen(next?.key ?? null);
   }, [date, slots.length]);
 
@@ -234,10 +240,13 @@ export function HourList({ biz, date, slots, onChange, closed }: { biz: any; dat
 
   if (closed && slots.length === 0) return <View style={{ borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.line, borderRadius: 18, paddingVertical: 34, alignItems: 'center' }}>
     <Text style={{ color: C.mute, fontSize: 14 }}>Κλειστά — καμία ενεργή ώρα αυτή την ημέρα.</Text></View>;
-  if (slots.length === 0) return <Card><Empty emoji="☕" title="Καμία κράτηση" text="Δεν έχει κλείσει κανείς θέση αυτή τη μέρα." /></Card>;
+  if (slots.length === 0 && gaps.length === 0) return <Card><Empty emoji="☕" title="Καμία κράτηση" text="Δεν έχει κλείσει κανείς θέση αυτή τη μέρα." /></Card>;
 
+  const rows: (Slot | Gap)[] = [...slots, ...gaps].sort((a, z) => a.time.localeCompare(z.time));
   return <>
-    {slots.map((g) => {
+    {rows.map((g) => {
+      if ('gap' in g) return <GapRow key={g.key} g={g} onAdd={(t) => onAdd?.(t)} />;
+      if (g.block) return <BlockRow key={g.key} b={g.block} onOpen={() => setStatus(g.block, 'cancelled')} />;
       const on = open === g.key;
       const taken = seated(g.list);
       const here = g.list.filter((b) => b.status === 'attended').length;
@@ -281,9 +290,9 @@ export function HourList({ biz, date, slots, onChange, closed }: { biz: any; dat
                   <View style={[s.row, { gap: 10 }]}>
                     <Avatar name={b.client || 'Π'} color={b.staff_color ?? color} size={34} />
                     <Pressable style={{ flex: 1, minWidth: 0 }} onPress={() => b.user_id && router.push({ pathname: '/owner/client', params: { id: b.user_id } })}>
-                      <Text style={{ color: C.text, fontWeight: '700', fontSize: 15, textDecorationLine: 'underline', textDecorationColor: alpha(C.text, 0.25) }} numberOfLines={1}>{b.client || 'Πελάτης'}</Text>
+                      <Text style={{ color: C.text, fontWeight: '700', fontSize: 15, textDecorationLine: b.user_id ? 'underline' : 'none', textDecorationColor: alpha(C.text, 0.25) }} numberOfLines={1}>{b.client || 'Πελάτης'}</Text>
                       <Text style={{ color: C.mute, fontSize: 12 }} numberOfLines={1}>
-                        {(g.cls ? [b.phone] : [b.service, b.duration_min ? `${b.duration_min}'` : null, b.price_cents ? price(b.price_cents) : null, b.staff ? b.staff.split(' ')[0] : null]).filter(Boolean).join(' · ')}
+                        {(g.cls ? [b.phone] : [b.service, b.duration_min ? `${b.duration_min}'` : null, b.price_cents ? price(b.price_cents) : null, b.staff ? b.staff.split(' ')[0] : null, b.user_id ? null : b.phone]).filter(Boolean).join(' · ')}
                       </Text>
                     </Pressable>
                     {b.status === 'attended' && <Pill text="Ήρθε" tone="ok" />}
@@ -295,10 +304,14 @@ export function HourList({ biz, date, slots, onChange, closed }: { biz: any; dat
                       {past
                         ? <Btn size="sm" kind="ghost" title="Δεν ήρθε" style={{ flex: 1 }} onPress={() => setStatus(b, 'no_show')} />
                         : <Btn size="sm" kind="danger" title="Ακύρωση" style={{ flex: 1 }} onPress={() => setStatus(b, 'cancelled')} />}
-                      <Pressable onPress={() => router.navigate({ pathname: '/inbox', params: { to: b.user_id } })} hitSlop={6} accessibilityRole="button" accessibilityLabel="Μήνυμα στον πελάτη"
-                        style={({ pressed }) => ({ width: 38, height: 38, borderRadius: 19, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? C.soft : C.bg })}>
-                        <Icon name="chat" size={16} color={C.text} />
-                      </Pressable>
+                      {/* Με λογαριασμό: μήνυμα στην εφαρμογή. Χωρίς λογαριασμό (027): κλήση, αν έχει τηλέφωνο. */}
+                      {(!!b.user_id || !!b.phone) && (
+                        <Pressable onPress={() => b.user_id ? router.navigate({ pathname: '/inbox', params: { to: b.user_id } }) : Linking.openURL(`tel:${b.phone}`)}
+                          hitSlop={6} accessibilityRole="button" accessibilityLabel={b.user_id ? 'Μήνυμα στον πελάτη' : 'Κλήση στον πελάτη'}
+                          style={({ pressed }) => ({ width: 38, height: 38, borderRadius: 19, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? C.soft : C.bg })}>
+                          <Icon name={b.user_id ? 'chat' : 'phone'} size={16} color={C.text} />
+                        </Pressable>
+                      )}
                     </View>
                   ) : (
                     <Pressable onPress={() => setStatus(b, 'booked')} hitSlop={6} style={{ alignSelf: 'flex-start' }}>

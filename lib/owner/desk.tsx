@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { Linking, Modal, Pressable, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Text } from '../Txt';
 import { say } from '../alert';
@@ -13,6 +13,7 @@ import type { IconName } from '../Icon';
 import { fetchMyBizList, pickActive, setActiveBiz, useActiveBizId } from './active';
 import { kindOf } from './kinds';
 import { nowHHMM, type Slot } from './day';
+import { BlockRow, GapRow, type Gap } from './entry';
 
 /* Η λειτουργία επιχείρησης σε υπολογιστή: πλαϊνό μενού αριστερά, περιεχόμενο στη μέση, στήλη «θέλουν απάντηση» δεξιά.
    Ίδιες οθόνες με το κινητό· σε φαρδιά οθόνη απλώς απλώνονται. */
@@ -121,7 +122,8 @@ const Tag = ({ text, fg, bg }: { text: string; fg: string; bg: string }) => (
 /* Οι κρατήσεις της ημέρας σε λίστα (όπως ένα ημερολόγιο ραντεβού): ώρα, πελάτης, υπηρεσία · άτομο, κατάσταση.
    Πάτημα σε γραμμή → ανοίγουν τα κουμπιά της (Ήρθε, Δεν ήρθε / Ακύρωση, Μήνυμα, Καρτέλα).
    Τα τμήματα (γυμναστήριο, pilates) είναι μία γραμμή ανά μάθημα με πληρότητα, και ανοίγουν τη λίστα συμμετεχόντων. */
-export function DeskList({ biz, date, slots, onChange, closed }: { biz: any; date: string; slots: Slot[]; onChange: () => void; closed?: boolean }) {
+export function DeskList({ biz, date, slots, onChange, closed, gaps = [], onAdd }:
+  { biz: any; date: string; slots: Slot[]; onChange: () => void; closed?: boolean; gaps?: Gap[]; onAdd?: (t: string) => void }) {
   const router = useRouter();
   const brand = styleOf(biz).color;
   const [open, setOpen] = useState<string | null>(null);
@@ -131,10 +133,13 @@ export function DeskList({ biz, date, slots, onChange, closed }: { biz: any; dat
 
   const set = async (b: any, st: string) => { const r = await rpc('owner_set_status', { p_booking: b.id, p_status: st }); if (!r?.ok) say(r?.error ?? 'Δεν έγινε'); onChange(); };
 
-  type Item = { key: string; time: string; b?: any; g?: Slot };
+  type Item = { key: string; time: string; b?: any; g?: Slot; gap?: Gap; block?: any };
   const items: Item[] = [];
-  slots.forEach((g) => (g.cls ? items.push({ key: g.key, time: g.time, g }) : g.list.forEach((b) => items.push({ key: b.id, time: g.time, b }))));
-  const live = (it: Item) => (it.b ? it.b.status !== 'cancelled' : true);
+  slots.forEach((g) => (g.block ? items.push({ key: g.key, time: g.time, block: g.block })
+    : g.cls ? items.push({ key: g.key, time: g.time, g }) : g.list.forEach((b) => items.push({ key: b.id, time: g.time, b }))));
+  const live = (it: Item) => (it.b ? it.b.status !== 'cancelled' : !!it.g);
+  gaps.forEach((gap) => items.push({ key: gap.key, time: gap.time, gap }));
+  items.sort((a, z) => a.time.localeCompare(z.time));
   // «Τώρα» = το τελευταίο ραντεβού που έχει ξεκινήσει μέσα στην τελευταία ώρα· «Επόμενο» = το πρώτο που δεν έχει ξεκινήσει.
   const hm = (t: string) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
   const nowKey = date === today ? [...items].reverse().find((it) => live(it) && it.time <= now && hm(now) - hm(it.time) < 60)?.time : undefined;
@@ -151,6 +156,11 @@ export function DeskList({ biz, date, slots, onChange, closed }: { biz: any; dat
   return (
     <View style={{ borderWidth: 1, borderColor: C.line, borderRadius: 18, overflow: 'hidden' }}>
       {items.map((it, i) => {
+        if (it.gap || it.block) return (
+          <View key={it.key} style={i > 0 ? { borderTopWidth: 1, borderTopColor: C.line } : undefined}>
+            {it.gap ? <GapRow flat g={it.gap} onAdd={(t) => onAdd?.(t)} /> : <BlockRow flat b={it.block} onOpen={() => set(it.block, 'cancelled')} />}
+          </View>
+        );
         const on = open === it.key;
         const past = date < today || (date === today && it.time < now);
         const b = it.b, g = it.g;
@@ -217,7 +227,9 @@ function Actions({ b, past, set, router }: { b: any; past: boolean; set: (b: any
         {past ? <Btn size="sm" kind="ghost" title="Δεν ήρθε" onPress={() => set(b, 'no_show')} />
           : <Btn size="sm" kind="danger" title="Ακύρωση" onPress={() => set(b, 'cancelled')} />}
       </> : <Btn size="sm" kind="ghost" title="Αναίρεση" onPress={() => set(b, 'booked')} />}
-      <Btn size="sm" kind="ghost" icon="chat" title="Μήνυμα" onPress={() => router.navigate({ pathname: '/inbox', params: { to: b.user_id } })} />
+      {b.user_id
+        ? <Btn size="sm" kind="ghost" icon="chat" title="Μήνυμα" onPress={() => router.navigate({ pathname: '/inbox', params: { to: b.user_id } })} />
+        : !!b.phone && <Btn size="sm" kind="ghost" icon="phone" title="Κλήση" onPress={() => Linking.openURL(`tel:${b.phone}`)} />}
       {!!b.user_id && <Btn size="sm" kind="ghost" icon="user" title="Καρτέλα πελάτη" onPress={() => router.push({ pathname: '/owner/client', params: { id: b.user_id } })} />}
       {!!b.phone && <Text style={{ color: C.mute, fontSize: 13, marginLeft: 4 }}>{b.phone}</Text>}
     </View>

@@ -31,7 +31,7 @@ export default function Team() {
     if (!biz) return;
     sb.from('services').select('id,name').eq('business_id', biz.id).then(({ data }) => setSvcs(Object.fromEntries((data ?? []).map((x: any) => [x.id, x.name]))));
     rpc<any[]>('owner_day', { p_business: biz.id, p_date: iso(new Date()) }).then((d) => {
-      const c: Record<string, number> = {}; (d ?? []).forEach((b) => { if (b.staff_id) c[b.staff_id] = (c[b.staff_id] ?? 0) + 1; }); setToday(c);
+      const c: Record<string, number> = {}; (d ?? []).forEach((b) => { if (b.staff_id && b.kind !== 'block' && b.status !== 'cancelled') c[b.staff_id] = (c[b.staff_id] ?? 0) + 1; }); setToday(c);
     }).catch(() => {});
   }, [biz?.id]));
 
