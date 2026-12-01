@@ -3,7 +3,7 @@ import { RefreshControl, ScrollView, View } from 'react-native';
 import { Attention, BizSwitcher, NoBiz, StaffFilter, useDay, useMyBiz, useStaff } from '../../../lib/owner/hub';
 import { DayDetail, DayHead, DidTheyCome, HourList, NewClients, slotsOf } from '../../../lib/owner/day';
 import { C, ScreenHeader, T, alpha, iso, s } from '../../../lib/ui';
-import { CameBox, DeskList, PackRequestsBox, PendingBox, useWide } from '../../../lib/owner/desk';
+import { CameBox, DayOpenBox, DeskList, PackRequestsBox, PendingBox, useWide } from '../../../lib/owner/desk';
 import { NoPacksNote } from '../../../lib/owner/packs';
 
 /* «Πρόγραμμα» (ενώνει τα παλιά Σήμερα και Ημερολόγιο).
@@ -39,6 +39,7 @@ export default function Today() {
         <DeskList biz={biz} date={date} slots={slots} onChange={reload} closed={D.override.closed} />
       </ScrollView>
       <ScrollView style={{ width: 380, flexGrow: 0, borderLeftWidth: 1, borderLeftColor: C.line }} contentContainerStyle={{ padding: 20, paddingTop: 26, gap: 12 }}>
+        <DayOpenBox biz={biz} date={date} override={D.override} setOverride={D.setOverride} onSaved={D.load} />
         {!biz.is_published && (
           <View style={{ backgroundColor: alpha(C.tint, 0.06), borderRadius: 16, padding: 14 }}>
             <T style={{ fontSize: 14 }}>Η σελίδα σου δεν φαίνεται ακόμα στην αναζήτηση. Άνοιξε τη «Δημοσίευση» από το Κατάστημα.</T>
@@ -78,9 +79,10 @@ export default function Today() {
       <DayDetail detail={detail} day={day} slots={slots} onClose={() => setDetail(null)} />
       {D.override.closed && slots.length > 0 && (
         <View style={{ backgroundColor: alpha(C.bad, 0.08), borderRadius: 16, padding: 14 }}>
-          <T style={{ fontSize: 14, color: C.bad }}>Το κατάστημα είναι κλειστό αυτή τη μέρα.</T>
+          <T style={{ fontSize: 14, color: C.bad }}>Το κατάστημα είναι κλειστό αυτή τη μέρα. Οι κρατήσεις που υπάρχουν δεν ακυρώνονται μόνες τους.</T>
         </View>
       )}
+      <DayOpenBox biz={biz} date={date} override={D.override} setOverride={D.setOverride} onSaved={D.load} />
       <HourList biz={biz} date={date} slots={slots} onChange={reload} closed={D.override.closed} />
       <Attention biz={biz} />
     </ScrollView>
