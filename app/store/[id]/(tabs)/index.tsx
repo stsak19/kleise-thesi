@@ -233,7 +233,7 @@ export default function StoreHome() {
           {services}
           {classes && !S.packages.length ? (
             <Text style={{ color: C.mute, fontSize: 14, marginTop: 14, lineHeight: 20 }}>Το κατάστημα δεν έχει βάλει ακόμα πακέτα.</Text>
-          ) : <StorePacks title={classes ? 'Διάλεξε πακέτο' : 'Πακέτα'} />}
+          ) : <StorePacks title={classes ? 'Διάλεξε πακέτο' : 'Πακέτα'} sub={classes && S.preview ? 'Με το πακέτο κλείνεις θέση στα μαθήματα από εδώ.' : undefined} />}
           {reviews}
         </View>
       </ScrollView>

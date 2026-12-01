@@ -5,20 +5,21 @@ import { PLAN_KIND } from '../owner/kinds';
 import { readable } from '../theme';
 import { useStore, type Package } from './data';
 
-/* Τα πακέτα του καταστήματος, όπως τα έφτιαξε ο ιδιοκτήτης. Ο πελάτης πατά «Το θέλω»: αν το κατάστημα δέχεται
+/* Τα πακέτα του καταστήματος, όπως τα έφτιαξε ο ιδιοκτήτης. Ο πελάτης πατά «Αγόρασε τώρα · τιμή» (ή «Κράτησέ το · πληρώνεις στο κατάστημα» όταν δεν υπάρχει πληρωμή online): αν το κατάστημα δέχεται
    πληρωμή στην εφαρμογή (Viva) πληρώνει εκείνη τη στιγμή, αλλιώς το κατάστημα το ενεργοποιεί όταν πληρωθεί εκεί. Ένα αίτημα τη φορά· το ζητημένο δείχνει «Απόσυρση». */
 export const packLine = (p: Package) => [
   p.sessions ? `${p.sessions} ${p.sessions === 1 ? 'επίσκεψη' : 'επισκέψεις'}` : p.kind === 'sub' ? 'Απεριόριστα' : null,
   p.days ? (p.days >= 365 ? 'ισχύει 1 χρόνο' : `ισχύει ${p.days} μέρες`) : null,
 ].filter(Boolean).join(' · ');
 
-export function StorePacks({ title = 'Πακέτα' }: { title?: string }) {
+export function StorePacks({ title = 'Πακέτα', sub }: { title?: string; sub?: string }) {
   const S = useStore();
   if (!S.packages.length) return null;
   const color = S.st?.color ?? C.accent;
   return (
     <View style={{ gap: 10 }}>
       <Text style={{ color: readable(color), fontWeight: '800', fontSize: 18, marginTop: 10 }}>{title}</Text>
+      {!!sub && <Text style={{ color: C.mute, fontSize: 13.5, marginTop: -6, lineHeight: 19 }}>{sub}</Text>}
       {S.packages.map((p) => {
         const asked = S.pendingPack?.id === p.id;
         const line = packLine(p);
@@ -45,7 +46,9 @@ export function StorePacks({ title = 'Πακέτα' }: { title?: string }) {
               </View>
             ) : (
               <View style={{ gap: 6, marginTop: 2 }}>
-                <Btn size="sm" color={color} title="Το θέλω" onPress={() => S.choosePack(p)} />
+                {/* Έλεγχος 2026-12-01: από το κουμπί φαίνεται αμέσως αν πληρώνεις τώρα ή στο κατάστημα. */}
+                <Btn size="sm" color={color} onPress={() => S.choosePack(p)}
+                  title={!p.price_cents ? 'Πάρ\' το δωρεάν' : S.payOnline ? `Αγόρασε τώρα · ${price(p.price_cents)}` : 'Κράτησέ το · πληρώνεις στο κατάστημα'} />
                 {S.payOnline && p.price_cents > 0 && (
                   <View style={{ alignItems: 'center' }}><TextBtn title="ή πλήρωσέ το στο κατάστημα" color={C.mute} onPress={() => S.choosePack(p, 'store')} /></View>
                 )}
