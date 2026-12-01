@@ -14,6 +14,7 @@ import { fetchMyBizList, pickActive, setActiveBiz, useActiveBizId } from './acti
 import { kindOf } from './kinds';
 import { nowHHMM, type Slot } from './day';
 import { BlockRow, GapRow, type Gap } from './entry';
+import { MoveSheet } from '../bookings/Move';
 
 /* Η λειτουργία επιχείρησης σε υπολογιστή: πλαϊνό μενού αριστερά, περιεχόμενο στη μέση, στήλη «θέλουν απάντηση» δεξιά.
    Ίδιες οθόνες με το κινητό· σε φαρδιά οθόνη απλώς απλώνονται. */
@@ -127,6 +128,7 @@ export function DeskList({ biz, date, slots, onChange, closed, gaps = [], onAdd 
   const router = useRouter();
   const brand = styleOf(biz).color;
   const [open, setOpen] = useState<string | null>(null);
+  const [moving, setMoving] = useState<any>(null);
   const today = iso(new Date());
   const now = nowHHMM();
   useEffect(() => setOpen(null), [date]);
@@ -155,6 +157,7 @@ export function DeskList({ biz, date, slots, onChange, closed, gaps = [], onAdd 
 
   return (
     <View style={{ borderWidth: 1, borderColor: C.line, borderRadius: 18, overflow: 'hidden' }}>
+      {moving && <MoveSheet b={moving} biz={biz} owner onClose={() => setMoving(null)} onDone={onChange} />}
       {items.map((it, i) => {
         if (it.gap || it.block) return (
           <View key={it.key} style={i > 0 ? { borderTopWidth: 1, borderTopColor: C.line } : undefined}>
@@ -194,7 +197,7 @@ export function DeskList({ biz, date, slots, onChange, closed, gaps = [], onAdd 
               </View>
               {tag}
             </Pressable>
-            {on && b && <Actions b={b} past={past} set={set} router={router} />}
+            {on && b && <Actions b={b} past={past} set={set} router={router} onMove={() => setMoving(b)} />}
             {on && g && (
               <View style={{ backgroundColor: C.card, paddingHorizontal: 18, paddingBottom: 8 }}>
                 {g.list.map((x) => (
@@ -219,13 +222,14 @@ export function DeskList({ biz, date, slots, onChange, closed, gaps = [], onAdd 
   );
 }
 
-function Actions({ b, past, set, router }: { b: any; past: boolean; set: (b: any, st: string) => void; router: ReturnType<typeof useRouter> }) {
+function Actions({ b, past, set, router, onMove }: { b: any; past: boolean; set: (b: any, st: string) => void; router: ReturnType<typeof useRouter>; onMove: () => void }) {
   return (
     <View style={[s.row, { gap: 8, backgroundColor: C.card, paddingBottom: 14, paddingLeft: 122, paddingRight: 18, flexWrap: 'wrap' }]}>
       {b.status === 'booked' ? <>
         <Btn size="sm" color={C.ok} icon="check" title="Ήρθε" onPress={() => set(b, 'attended')} />
         {past ? <Btn size="sm" kind="ghost" title="Δεν ήρθε" onPress={() => set(b, 'no_show')} />
           : <Btn size="sm" kind="danger" title="Ακύρωση" onPress={() => set(b, 'cancelled')} />}
+        {!past && <Btn size="sm" kind="ghost" icon="clock" title="Αλλαγή ώρας" onPress={onMove} />}
       </> : <Btn size="sm" kind="ghost" title="Αναίρεση" onPress={() => set(b, 'booked')} />}
       {b.user_id
         ? <Btn size="sm" kind="ghost" icon="chat" title="Μήνυμα" onPress={() => router.navigate({ pathname: '/inbox', params: { to: b.user_id } })} />

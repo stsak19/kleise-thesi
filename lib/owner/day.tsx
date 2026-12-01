@@ -9,6 +9,7 @@ import { styleOf } from '../presets';
 import { Avatar, Btn, C, Card, Empty, Icon, Pill, alpha, iso, price, s } from '../ui';
 import { Face } from './hub';
 import { AddButton, BlockRow, GapRow, type Gap } from './entry';
+import { MoveSheet } from '../bookings/Move';
 
 /* Το πρόγραμμα της ημέρας με τον τρόπο του Gym Schedule:
    λωρίδα ημερών (μία βδομάδα πίσω, μπροστά όσο ανοίγει το κατάστημα), μεγάλος τίτλος ημέρας,
@@ -224,6 +225,7 @@ export function HourList({ biz, date, slots, onChange, closed, gaps = [], onAdd 
   const router = useRouter();
   const brand = styleOf(biz).color;
   const [open, setOpen] = useState<string | null>(null);
+  const [moving, setMoving] = useState<any>(null);
   const today = iso(new Date());
   const now = nowHHMM();
   // Στο σήμερα ανοίγει μόνη της η ώρα που τρέχει ή η επόμενη.
@@ -244,6 +246,7 @@ export function HourList({ biz, date, slots, onChange, closed, gaps = [], onAdd 
 
   const rows: (Slot | Gap)[] = [...slots, ...gaps].sort((a, z) => a.time.localeCompare(z.time));
   return <>
+    {moving && <MoveSheet b={moving} biz={biz} owner onClose={() => setMoving(null)} onDone={onChange} />}
     {rows.map((g) => {
       if ('gap' in g) return <GapRow key={g.key} g={g} onAdd={(t) => onAdd?.(t)} />;
       if (g.block) return <BlockRow key={g.key} b={g.block} onOpen={() => setStatus(g.block, 'cancelled')} />;
@@ -304,6 +307,12 @@ export function HourList({ biz, date, slots, onChange, closed, gaps = [], onAdd 
                       {past
                         ? <Btn size="sm" kind="ghost" title="Δεν ήρθε" style={{ flex: 1 }} onPress={() => setStatus(b, 'no_show')} />
                         : <Btn size="sm" kind="danger" title="Ακύρωση" style={{ flex: 1 }} onPress={() => setStatus(b, 'cancelled')} />}
+                      {!past && (
+                        <Pressable onPress={() => setMoving(b)} hitSlop={6} accessibilityRole="button" accessibilityLabel="Αλλαγή ώρας"
+                          style={({ pressed }) => ({ width: 38, height: 38, borderRadius: 19, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? C.soft : C.bg })}>
+                          <Icon name="clock" size={16} color={C.text} />
+                        </Pressable>
+                      )}
                       {/* Με λογαριασμό: μήνυμα στην εφαρμογή. Χωρίς λογαριασμό (027): κλήση, αν έχει τηλέφωνο. */}
                       {(!!b.user_id || !!b.phone) && (
                         <Pressable onPress={() => b.user_id ? router.navigate({ pathname: '/inbox', params: { to: b.user_id } }) : Linking.openURL(`tel:${b.phone}`)}

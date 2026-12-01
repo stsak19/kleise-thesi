@@ -229,4 +229,12 @@ export const EN: Record<string, string> = {
   'Στις {0}: πόσα ραντεβού έχεις και ποιο είναι το πρώτο': 'At {0}: how many appointments you have and the first one', 'Ώρα ειδοποίησης': 'Notification time',
   'Η μέρα σου': 'Your day', 'Τι ώρα να σου έρχεται η σύνοψη': 'When to get the summary',
   'Στις Κρατήσεις σου, πριν από κάθε ραντεβού (προεπιλογή: την προηγούμενη μέρα)': 'In your Bookings, before each appointment (default: the day before)',
+  // Αλλαγή ώρας (028)
+  'Αλλαγή': 'Change', 'Αλλαγή ώρας': 'Change time', 'Η αλλαγή από εδώ έκλεισε': 'Online changes have closed', 'Διάλεξε νέα ώρα': 'Pick a new time',
+  'Άλλαξε σε {0} · {1}': 'Change to {0} · {1}', 'Η ώρα άλλαξε ✓': 'Time changed ✓', 'Καμία ελεύθερη ώρα αυτή τη μέρα.': 'No free times this day.',
+  '{0} · τώρα {1} {2}': '{0} · now {1} {2}', 'Κρατάς την ίδια κράτηση· η παλιά ώρα ελευθερώνεται μόλις πατήσεις «Άλλαξε».': 'You keep the same booking; the old time is released once you tap “Change”.',
+  'Το {0} δέχεται ακυρώσεις έως {1} πριν. Αν δεν μπορείς να έρθεις, πάρε τους τηλέφωνο.': '{0} accepts cancellations up to {1} before. If you can\'t make it, give them a call.',
+  'Το {0} δέχεται ακυρώσεις έως {1} πριν. Αν δεν μπορείς να έρθεις, ενημέρωσέ τους.': '{0} accepts cancellations up to {1} before. If you can\'t make it, let them know.',
+  'Το {0} δέχεται αλλαγές έως {1} πριν. Αν δεν μπορείς να έρθεις, πάρε τους τηλέφωνο.': '{0} accepts changes up to {1} before. If you can\'t make it, give them a call.',
+  'Το {0} δέχεται αλλαγές έως {1} πριν. Αν δεν μπορείς να έρθεις, ενημέρωσέ τους.': '{0} accepts changes up to {1} before. If you can\'t make it, let them know.',
 };

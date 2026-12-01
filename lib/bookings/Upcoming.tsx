@@ -4,17 +4,18 @@ import { Photo, Scrim } from '../Photo';
 import { C, Icon, alpha, fmtLong, s } from '../ui';
 import { type Biz, type Booking, type BookingsData, countdown } from './data';
 import { BizLogo, CancelBtn } from './parts';
+import { MoveBtn } from './Move';
 
 /* Τα επερχόμενα ραντεβού: κάθε κράτηση σε κάρτα με το μπάνερ του καταστήματός της (πιο απλή από τη μεγάλη Hero),
    η πιο κοντινή πρώτη. Το Hero μένει για τη σελίδα του καταστήματος. */
 export default function Upcoming({ D }: { D: BookingsData }) {
   return <>{D.upcoming.map((b) => (
-    <BannerCard key={b.id} b={b} biz={D.biz[b.business_id]} color={D.color(b)} onOpen={() => D.open(b)} onCancel={() => D.cancel(b)} />
+    <BannerCard key={b.id} b={b} biz={D.biz[b.business_id]} color={D.color(b)} onOpen={() => D.open(b)} onCancel={() => D.cancel(b)} onMoved={D.load} />
   ))}</>;
 }
 
-/* Κάρτα κράτησης, μίνιμαλ πλαίσιο: αριστερά το λογότυπο του καταστήματος, δεξιά όνομα, μέρα · ώρα, υπηρεσία, και Ακύρωση. */
-export function BannerCard({ b, biz, color: c, onOpen, onCancel }: { b: Booking; biz?: Biz | any; color: string; onOpen?: () => void; onCancel: () => void }) {
+/* Κάρτα κράτησης, μίνιμαλ πλαίσιο: αριστερά το λογότυπο του καταστήματος, δεξιά όνομα, μέρα · ώρα, υπηρεσία, και Αλλαγή (ώρας, 028) / Ακύρωση. */
+export function BannerCard({ b, biz, color: c, onOpen, onCancel, onMoved }: { b: Booking; biz?: Biz | any; color: string; onOpen?: () => void; onCancel: () => void; onMoved?: () => void }) {
   return (
     <Pressable onPress={onOpen} disabled={!onOpen}
       style={({ pressed }) => [s.row, { gap: 14, padding: 14, borderRadius: 20, borderWidth: 1, borderColor: C.line, backgroundColor: pressed ? C.soft : C.bg }]}>
@@ -24,7 +25,10 @@ export function BannerCard({ b, biz, color: c, onOpen, onCancel }: { b: Booking;
         <Text style={{ color: C.text, fontSize: 14.5 }} numberOfLines={1}>{fmtLong(b.date)} · {b.time}</Text>
         <Text style={{ color: C.mute, fontSize: 13.5 }} numberOfLines={1}>{b.service} · {countdown(b)}</Text>
       </View>
-      <View style={{ alignSelf: 'center' }}><CancelBtn onPress={onCancel} /></View>
+      <View style={{ alignSelf: 'center', gap: 6, alignItems: 'stretch' }}>
+        {!!onMoved && <MoveBtn b={b} biz={biz} onDone={onMoved} />}
+        <CancelBtn stretch onPress={onCancel} />
+      </View>
     </Pressable>
   );
 }

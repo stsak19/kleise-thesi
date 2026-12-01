@@ -26,9 +26,9 @@ export const BizLogo = ({ biz, name, color, size = 44 }: { biz?: Biz; name: stri
 );
 
 /* Μικρό κουμπί ακύρωσης. */
-export const CancelBtn = ({ onPress }: { onPress: () => void }) => (
+export const CancelBtn = ({ onPress, stretch }: { onPress: () => void; stretch?: boolean }) => (
   <Pressable onPress={onPress} hitSlop={8}
-    style={({ pressed }) => ({ alignSelf: 'flex-start', borderRadius: 10, paddingVertical: 7, paddingHorizontal: 12, backgroundColor: alpha(C.bad, pressed ? 0.16 : 0.09) })}>
+    style={({ pressed }) => ({ alignSelf: stretch ? 'stretch' : 'flex-start', alignItems: 'center', borderRadius: 10, paddingVertical: 7, paddingHorizontal: 12, backgroundColor: alpha(C.bad, pressed ? 0.16 : 0.09) })}>
     <Text style={{ color: C.bad, fontWeight: '700', fontSize: 13 }}>Ακύρωση</Text>
   </Pressable>
 );

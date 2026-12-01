@@ -19,9 +19,10 @@ export function tooLate(b: { date: string; time: string }, biz?: { cancel_before
   return at - min * 60000 < Date.now();
 }
 const limitText = (m: number) => (m >= 1440 ? `${Math.round(m / 1440)} ${m >= 2880 ? 'μέρες' : 'μέρα'}` : m >= 60 ? `${Math.round(m / 60)} ${m >= 120 ? 'ώρες' : 'ώρα'}` : `${m} λεπτά`);
-export function sayTooLate(biz: { name?: string; phone?: string | null; show_phone?: boolean | null; cancel_before_min?: number | null }) {
+export function sayTooLate(biz: { name?: string; phone?: string | null; show_phone?: boolean | null; cancel_before_min?: number | null }, move?: boolean) {
   const phone = biz.phone && biz.show_phone !== false ? String(biz.phone).replace(/\s/g, '') : null;
-  say('Η ακύρωση από εδώ έκλεισε', `Το ${biz.name ?? 'κατάστημα'} δέχεται ακυρώσεις έως ${limitText(biz.cancel_before_min ?? 0)} πριν.${phone ? ' Αν δεν μπορείς να έρθεις, πάρε τους τηλέφωνο.' : ' Αν δεν μπορείς να έρθεις, ενημέρωσέ τους.'}`,
+  say(move ? 'Η αλλαγή από εδώ έκλεισε' : 'Η ακύρωση από εδώ έκλεισε',
+    `Το ${biz.name ?? 'κατάστημα'} δέχεται ${move ? 'αλλαγές' : 'ακυρώσεις'} έως ${limitText(biz.cancel_before_min ?? 0)} πριν.${phone ? ' Αν δεν μπορείς να έρθεις, πάρε τους τηλέφωνο.' : ' Αν δεν μπορείς να έρθεις, ενημέρωσέ τους.'}`,
     phone ? [{ text: 'Κλείσιμο', style: 'cancel' }, { text: 'Κλήση', onPress: () => { Linking.openURL(`tel:${phone}`); } }] : undefined);
 }
 
