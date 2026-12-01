@@ -8,6 +8,7 @@ import { fmtLong, iso } from '../ui';
 import { useAuth } from '../auth';
 import { askLogin } from '../guest';
 import { packInfo } from '../bookings/cards';
+import { sayTooLate, tooLate } from '../bookings/data';
 import { router } from 'expo-router';
 
 /* Τα δεδομένα της «εφαρμογής» ενός καταστήματος (app/store/[id]).
@@ -181,7 +182,7 @@ function useStoreData(id: string, path: string) {
       [{ text: `Ναι, ακύρωσε τις ${same.time}`, onPress: () => go(same.id) }, { text: 'Όχι, κράτα και τις δύο', onPress: () => go(null) }]);
   };
   const cancelBooking = (b: { id: string; date: string; time: string; service?: string }) =>
-    say('Ακύρωση κράτησης', `${b.service ? b.service + ' · ' : ''}${dayLabel(b.date)} στις ${b.time}`, [
+    tooLate(b, biz) ? sayTooLate(biz ?? {}) : say('Ακύρωση κράτησης', `${b.service ? b.service + ' · ' : ''}${dayLabel(b.date)} στις ${b.time}`, [
       { text: 'Όχι', style: 'cancel' },
       { text: 'Ακύρωση', style: 'destructive', onPress: () => run(b.id, () => rpc('cancel_booking', { p_booking: b.id }), 'Η κράτηση ακυρώθηκε') },
     ]);

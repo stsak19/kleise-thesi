@@ -226,6 +226,8 @@ export default function StoreHome() {
         </View>
         <View style={{ paddingHorizontal: 20, paddingTop: 18, gap: 12 }}>
           {title}
+          {/* Ανοιχτά τώρα, Κλήση, Οδηγίες: κάτω από το όνομα, όχι μόνο στο ⓘ (έλεγχος 2026-12-01) */}
+          {chips}
           <Notice />
           {!classes && <UsualCard />}
           {classes && S.hasPack && <Btn title="Το πρόγραμμά σου" icon="calendar" color={color} onPress={go} style={{ marginTop: 4 }} />}

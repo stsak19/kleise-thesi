@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { Linking } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { rpc, sb } from '../supabase';
 import { styleOf } from '../presets';
@@ -8,6 +9,21 @@ import { useAuth } from '../auth';
 
 export type Booking = { id: string; date: string; time: string; status: string; service: string; service_id: string; business: string; business_id: string; address?: string | null };
 export type Biz = { slug?: string | null; id: string; name: string; category: string; city?: string; address?: string | null; logo_url?: string | null; cover_url?: string | null; color: string };
+
+/* Έχει περάσει το όριο δωρεάν ακύρωσης του καταστήματος; (η βάση το ελέγχει ούτως ή άλλως, cancel_booking)
+   Τότε αντί για «Ακύρωση» που αποτυγχάνει, λέμε τι ισχύει και δίνουμε το τηλέφωνο (έλεγχος 2026-12-01). */
+export function tooLate(b: { date: string; time: string }, biz?: { cancel_before_min?: number | null } | null) {
+  const min = biz?.cancel_before_min ?? 0;
+  if (!min) return false;
+  const at = new Date(`${b.date}T${String(b.time).slice(0, 5)}:00`).getTime();
+  return at - min * 60000 < Date.now();
+}
+const limitText = (m: number) => (m >= 1440 ? `${Math.round(m / 1440)} ${m >= 2880 ? 'μέρες' : 'μέρα'}` : m >= 60 ? `${Math.round(m / 60)} ${m >= 120 ? 'ώρες' : 'ώρα'}` : `${m} λεπτά`);
+export function sayTooLate(biz: { name?: string; phone?: string | null; show_phone?: boolean | null; cancel_before_min?: number | null }) {
+  const phone = biz.phone && biz.show_phone !== false ? String(biz.phone).replace(/\s/g, '') : null;
+  say('Η ακύρωση από εδώ έκλεισε', `Το ${biz.name ?? 'κατάστημα'} δέχεται ακυρώσεις έως ${limitText(biz.cancel_before_min ?? 0)} πριν.${phone ? ' Αν δεν μπορείς να έρθεις, πάρε τους τηλέφωνο.' : ' Αν δεν μπορείς να έρθεις, ενημέρωσέ τους.'}`,
+    phone ? [{ text: 'Κλείσιμο', style: 'cancel' }, { text: 'Κλήση', onPress: () => { Linking.openURL(`tel:${phone}`); } }] : undefined);
+}
 
 /* Όλα όσα χρειάζεται η οθόνη «Κρατήσεις»: κρατήσεις, αναμονή, πακέτα, ειδοποιήσεις και τα καταστήματα. */
 export function useMyBookings() {
@@ -43,7 +59,7 @@ export function useMyBookings() {
 
   const color = (b: { business_id?: string }) => (b.business_id && biz[b.business_id]?.color) || C.tint;
   const open = (b: { business_id?: string }) => { if (b.business_id) router.push((biz[b.business_id]?.slug ? `/store/${biz[b.business_id].slug}` : `/store/${b.business_id}`) as any); };
-  const cancel = (b: Booking) => say('Ακύρωση κράτησης', `${b.business} · ${fmtDay(b.date)} ${b.time}`, [
+  const cancel = (b: Booking) => tooLate(b, biz[b.business_id] as any) ? sayTooLate(biz[b.business_id] as any) : say('Ακύρωση κράτησης', `${b.business} · ${fmtDay(b.date)} ${b.time}`, [
     { text: 'Όχι' },
     { text: 'Ακύρωση', style: 'destructive', onPress: async () => { const r = await rpc('cancel_booking', { p_booking: b.id }); if (!r.ok) say(r.error); load(); } },
   ]);

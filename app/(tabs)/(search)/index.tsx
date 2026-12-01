@@ -161,7 +161,9 @@ export default function Home() {
   const sections: { title: string; items: Biz[] }[] = [
     // Δεν έχουμε ακόμα τοποθεσία ή μετρήσεις, οπότε όχι «Κοντά σου»/«Δημοφιλή»: απλώς όλα, και μετά ανά είδος.
     { title: 'Όλα τα καταστήματα', items: list },
-    ...CATEGORIES.map((c) => ({ title: `${c.emoji} ${c.label}`, items: list.filter((b) => b.category === c.key) })),
+    // Ενότητα ανά είδος μόνο όταν έχει 4+ καταστήματα και όχι όλα (αλλιώς είναι τα ίδια με το «Όλα», έλεγχος 2026-12-01).
+    ...CATEGORIES.map((c) => ({ title: `${c.emoji} ${c.label}`, items: list.filter((b) => b.category === c.key) }))
+      .filter((x) => x.items.length >= 4 && x.items.length < list.length),
   ].filter((x) => x.items.length > 0);
 
   // Χωρίς φίλτρα και χωρίς κανένα κατάστημα: τα πρώτα βήματα της πλατφόρμας, κάλεσμα σε επιχειρήσεις.
