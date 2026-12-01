@@ -170,17 +170,20 @@ function useBookState() {
   };
 
   /* «Το συνηθισμένο σου»: η υπηρεσία και το αγαπημένο άτομο, με την πρώτη ελεύθερη ώρα του. */
-  const usualService = favStaff ? S.services.find((x) => x.id === fav!.service && favStaff.services.includes(x.id)) ?? S.services.find((x) => favStaff.services.includes(x.id)) ?? null : null;
+  /* Χωρίς αγαπημένο άτομο (π.χ. κατάστημα με ένα άτομο): η υπηρεσία της τελευταίας επίσκεψης, ώστε «Κλείσε ξανά» για όλους (έλεγχος 2026-12-01). */
+  const lastVisit = (S.past as any[]).find((b) => b.status !== 'cancelled' && b.status !== 'no_show');
+  const lastService = !classes && lastVisit ? S.services.find((x) => x.id === lastVisit.service_id) ?? null : null;
+  const usualService = favStaff ? S.services.find((x) => x.id === fav!.service && favStaff.services.includes(x.id)) ?? S.services.find((x) => favStaff.services.includes(x.id)) ?? null : lastService;
   const [usualNext, setUsualNext] = useState<{ date: string; time: string } | null | undefined>(undefined);
   useEffect(() => {
-    if (!favStaff || !usualService || classes) { setUsualNext(undefined); return; }
+    if (!usualService || classes) { setUsualNext(undefined); return; }
     let live = true; setUsualNext(undefined);
     (async () => {
       // Μία εβδομάδα τη φορά, όλες οι μέρες μαζί (όχι 21 ερωτήσεις στη σειρά, που άργωνε το άνοιγμα του καταστήματος).
       const list = days.slice(0, 21);
       for (let i = 0; i < list.length; i += 7) {
         const week = list.slice(i, i + 7);
-        const rs = await Promise.all(week.map((d) => fetchSlots(usualService, d, favStaff.id).catch(() => [] as TimeSlot[])));
+        const rs = await Promise.all(week.map((d) => fetchSlots(usualService, d, favStaff?.id ?? null).catch(() => [] as TimeSlot[])));
         if (!live) return;
         const k = rs.findIndex((r) => r.some((x) => x.free > 0));
         if (k >= 0) { setUsualNext({ date: week[k], time: rs[k].find((x) => x.free > 0)!.time }); return; }

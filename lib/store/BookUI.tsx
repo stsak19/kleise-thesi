@@ -363,25 +363,27 @@ export function BookSheet() {
 /* ---------- «Το συνηθισμένο σου» ---------- */
 export function UsualCard() {
   const B = useBook();
+  const S = useStore();
   const st = B.favStaff, sv = B.usualService;
-  if (!st || !sv || B.classes) return null;
+  // «Κλείσε ξανά» (χωρίς αγαπημένο άτομο) μόνο όταν δεν έχεις ήδη επόμενο ραντεβού εδώ.
+  if (!sv || B.classes || (!st && S.upcoming.length > 0)) return null;
   const nx = B.usualNext;
   return (
     <View style={[{ borderWidth: 1, borderColor: C.line, borderRadius: 20, padding: 14, gap: 12, backgroundColor: C.bg }, shadow(2)]}>
       <View style={[s.row, { justifyContent: 'space-between' }]}>
-        <Text style={{ color: C.mute, fontSize: 11, fontWeight: '800', letterSpacing: 1.8 }}>ΤΟ ΣΥΝΗΘΙΣΜΕΝΟ ΣΟΥ</Text>
-        <Pressable onPress={() => B.setFav(null)} hitSlop={8}><Text style={{ color: C.mute, fontSize: 12, fontWeight: '700', textDecorationLine: 'underline' }}>Ξέχνα το</Text></Pressable>
+        <Text style={{ color: C.mute, fontSize: 11, fontWeight: '800', letterSpacing: 1.8 }}>{st ? 'ΤΟ ΣΥΝΗΘΙΣΜΕΝΟ ΣΟΥ' : 'ΚΛΕΙΣΕ ΞΑΝΑ'}</Text>
+        {!!st && <Pressable onPress={() => B.setFav(null)} hitSlop={8}><Text style={{ color: C.mute, fontSize: 12, fontWeight: '700', textDecorationLine: 'underline' }}>Ξέχνα το</Text></Pressable>}
       </View>
       <View style={[s.row, { gap: 12 }]}>
-        <Face st={st} size={46} />
+        {st ? <Face st={st} size={46} /> : <StoreLogo size={46} />}
         <View style={{ flex: 1 }}>
           <Text style={{ color: C.text, fontWeight: '800', fontSize: 15 }} numberOfLines={1}>{sv.name}</Text>
-          <Text style={{ color: C.mute, fontSize: 12.5, fontWeight: '600' }} numberOfLines={1}>με {withArticle(st.name)} · {dur(sv.duration_min)}{sv.price_cents != null ? ' · ' + price(sv.price_cents) : ''}</Text>
+          <Text style={{ color: C.mute, fontSize: 12.5, fontWeight: '600' }} numberOfLines={1}>{st ? `με ${withArticle(st.name)} · ` : 'Όπως την τελευταία φορά · '}{dur(sv.duration_min)}{sv.price_cents != null ? ' · ' + price(sv.price_cents) : ''}</Text>
         </View>
       </View>
-      <Note>{nx === undefined ? 'Ψάχνουμε την πρώτη ελεύθερη ώρα…' : nx === null ? `${firstName(st.name)}: δεν υπάρχει ελεύθερη ώρα τις επόμενες μέρες.` : `Πρώτη ελεύθερη ώρα: ${fmtLong(nx.date)} · ${nx.time}`}</Note>
-      {nx ? <Btn title={`Κλείσε ${fmtLong(nx.date)}, ${nx.time}`} onPress={() => B.start({ service: sv, who: st.id, date: nx.date, time: nx.time, at: 'confirm' })} /> : null}
-      <Btn kind="ghost" title="Άλλη ώρα" onPress={() => B.start({ service: sv, who: st.id, at: 'time', date: nx?.date })} />
+      <Note>{nx === undefined ? 'Ψάχνουμε την πρώτη ελεύθερη ώρα…' : nx === null ? `${st ? firstName(st.name) : S.biz?.name ?? ''}: δεν υπάρχει ελεύθερη ώρα τις επόμενες μέρες.` : `Πρώτη ελεύθερη ώρα: ${fmtLong(nx.date)} · ${nx.time}`}</Note>
+      {nx ? <Btn title={`Κλείσε ${fmtLong(nx.date)}, ${nx.time}`} onPress={() => B.start({ service: sv, who: st?.id, date: nx.date, time: nx.time, at: 'confirm' })} /> : null}
+      <Btn kind="ghost" title="Άλλη ώρα" onPress={() => B.start({ service: sv, who: st?.id, at: 'time', date: nx?.date })} />
     </View>
   );
 }
