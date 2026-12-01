@@ -12,6 +12,7 @@ import { PackList, packEnded } from '../../lib/bookings/PackList';
 import Upcoming from '../../lib/bookings/Upcoming';
 import { deskCol, useWide } from '../../lib/wide';
 import { RateCard, useMyReviews } from '../../lib/reviews';
+import { Notes } from '../../lib/bookings/Notes';
 
 type Main = 'b' | 'p';
 let lastMain: Main = 'b';
@@ -46,6 +47,7 @@ export default function Bookings() {
           <PackLines D={D} />
         </HistoryBox>
       </> : <>
+        <Notes D={D} />
         {D.ready && n === 0 && (
           <Card><Empty emoji="📅" title="Καμία επερχόμενη κράτηση" text="Βρες ένα κατάστημα και κλείσε θέση σε λίγα δευτερόλεπτα."
             action="Βρες κατάστημα" onAction={D.find} /></Card>
