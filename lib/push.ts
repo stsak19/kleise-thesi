@@ -7,8 +7,15 @@ import { base, isIos, standalone } from './pwa';
    Ρυθμίσεις → Ειδοποιήσεις → «Στη συσκευή»: γράφει τον service worker (public/sw.js), ζητά άδεια από τον browser
    και αποθηκεύει τη συσκευή (save_push_sub). Από εκεί, ό,τι μπαίνει στο καμπανάκι έρχεται και ως ειδοποίηση,
    με την εφαρμογή κλειστή (Edge Function «push»). Στο iPhone δουλεύει μόνο αν η ιστοσελίδα είναι στην οθόνη Αφετηρίας.
-   Το δημόσιο κλειδί VAPID είναι δημόσιο από τη φύση του· το ιδιωτικό είναι μόνο στα secrets της Supabase. */
-export const VAPID_PUBLIC = 'BIL_1E0RgL9nuMxqMn8bqmvE_g4E8TYZrLjkrOtvyJmKyPy4FzlhaAMQ_W1cp_0mdlLzuc4ds2CzR4MsnI0BEpk';
+   Τα κλειδιά VAPID τα φτιάχνει μόνη της η function την πρώτη φορά (030)· το ιδιωτικό δεν φεύγει ποτέ από τη Supabase. */
+/* Το δημόσιο κλειδί VAPID: από τη βάση (030)· αν δεν υπάρχει ακόμα, η function «push» το φτιάχνει. */
+async function publicKey(): Promise<string> {
+  const k = await rpc<string | null>('push_public_key').catch(() => null);
+  if (k) return k;
+  const r = await sb.functions.invoke('push', { body: { init: true } });
+  if (!r.data?.publicKey) throw new Error('push keys');
+  return r.data.publicKey;
+}
 const WEB = Platform.OS === 'web' && typeof window !== 'undefined';
 export type PushState = 'unsupported' | 'install' | 'denied' | 'off' | 'on';
 
@@ -45,7 +52,7 @@ export function usePush() {
       const perm = await Notification.requestPermission();
       if (perm !== 'granted') { check(); return perm === 'denied' ? 'denied' : 'dismissed'; }
       await navigator.serviceWorker.ready;
-      const s = (await r.pushManager.getSubscription()) ?? await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID_PUBLIC) });
+      const s = (await r.pushManager.getSubscription()) ?? await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(await publicKey()) });
       await save(s);
       setState('on');
       return null;
