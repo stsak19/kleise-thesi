@@ -12,7 +12,7 @@ import { PackList, packEnded } from '../../lib/bookings/PackList';
 import Upcoming from '../../lib/bookings/Upcoming';
 import { deskCol, useWide } from '../../lib/wide';
 import { RateCard, useMyReviews } from '../../lib/reviews';
-import { Notes } from '../../lib/bookings/Notes';
+import { CancelAlert, NotesBell } from '../../lib/bookings/Notes';
 
 type Main = 'b' | 'p';
 let lastMain: Main = 'b';
@@ -36,10 +36,15 @@ export default function Bookings() {
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={[s.pad, { paddingTop: top + 12 }, wide && { paddingTop: 28, paddingBottom: 60 }, deskCol(wide)]} refreshControl={<RefreshControl refreshing={D.loading} onRefresh={D.load} />}>
-      <Segmented value={main} onChange={setMain} items={[
-        { key: 'b', label: 'Κρατήσεις', count: n, alert: true },
-        { key: 'p', label: 'Πακέτα', count: activePacks },
-      ]} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ flex: 1 }}>
+          <Segmented value={main} onChange={setMain} items={[
+            { key: 'b', label: 'Κρατήσεις', count: n, alert: true },
+            { key: 'p', label: 'Πακέτα', count: activePacks },
+          ]} />
+        </View>
+        <NotesBell D={D} />
+      </View>
 
       {main === 'p' ? <>
         <PackList D={D} which="active" />
@@ -47,7 +52,7 @@ export default function Bookings() {
           <PackLines D={D} />
         </HistoryBox>
       </> : <>
-        <Notes D={D} />
+        <CancelAlert D={D} />
         {D.ready && n === 0 && (
           <Card><Empty emoji="📅" title="Καμία επερχόμενη κράτηση" text="Βρες ένα κατάστημα και κλείσε θέση σε λίγα δευτερόλεπτα."
             action="Βρες κατάστημα" onAction={D.find} /></Card>

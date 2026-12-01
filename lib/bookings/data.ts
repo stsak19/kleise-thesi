@@ -39,7 +39,6 @@ export function useMyBookings() {
     setLoading(true);
     const [m, n] = await Promise.all([rpc('my_bookings'), sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(20)]);
     setD(m); setNotes(n.data ?? []); setLoading(false);
-    sb.from('notifications').update({ read: true }).eq('read', false).then(() => {});
     const ids = [...new Set([...((m?.bookings ?? []) as any[]), ...((m?.memberships ?? []) as any[]), ...((m?.pack_history ?? []) as any[])].map((b) => b.business_id).filter(Boolean))];
     if (ids.length) {
       const { data } = await sb.from('businesses').select('*').in('id', ids);
@@ -67,7 +66,14 @@ export function useMyBookings() {
   const leave = (w: { service_id: string; date: string; time: string }) => rpc('leave_waitlist', { p_service: w.service_id, p_date: w.date, p_time: String(w.time).slice(0, 5) + ':00' })
     .then((r: any) => { if (r && r.ok === false) say(r.error); load(); });
 
-  return { ready: !!d, leave, loading, load, notes, biz, upcoming, past, waitlist, packs, packHistory, color, open, cancel, find: () => router.navigate('/') };
+  /* Το καμπανάκι άνοιξε: όλες διαβασμένες (στη βάση και εδώ, για να φύγει ο αριθμός). */
+  const markRead = () => {
+    if (!notes.some((n) => !n.read)) return;
+    sb.from('notifications').update({ read: true }).eq('read', false).then(() => {});
+    setNotes((l) => l.map((n) => ({ ...n, read: true })));
+  };
+
+  return { ready: !!d, leave, loading, load, notes, markRead, biz, upcoming, past, waitlist, packs, packHistory, color, open, cancel, find: () => router.navigate('/') };
 }
 export type BookingsData = ReturnType<typeof useMyBookings>;
 
