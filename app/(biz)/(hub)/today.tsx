@@ -5,6 +5,7 @@ import { DayDetail, DayHead, DidTheyCome, HourList, NewClients, slotsOf } from '
 import { C, ScreenHeader, T, alpha, iso, s } from '../../../lib/ui';
 import { CameBox, DayOpenBox, DeskList, PackRequestsBox, PendingBox, useWide } from '../../../lib/owner/desk';
 import { NoPacksNote } from '../../../lib/owner/packs';
+import { ShareBox } from '../../../lib/owner/ShareBox';
 
 /* «Πρόγραμμα» (ενώνει τα παλιά Σήμερα και Ημερολόγιο).
    Κινητό: πάνω καρφωμένα λωρίδα ημερών, τίτλος ημέρας και τέσσερα κουτάκια· από κάτω οι ώρες σαν κάρτες που ανοίγουν.
@@ -40,6 +41,7 @@ export default function Today() {
       </ScrollView>
       <ScrollView style={{ width: 380, flexGrow: 0, borderLeftWidth: 1, borderLeftColor: C.line }} contentContainerStyle={{ padding: 20, paddingTop: 26, gap: 12 }}>
         <DayOpenBox biz={biz} date={date} override={D.override} setOverride={D.setOverride} onSaved={D.load} />
+        {biz.is_published && D.day.length === 0 && <ShareBox bizId={biz.id} name={biz.name} />}
         {!biz.is_published && (
           <View style={{ backgroundColor: alpha(C.tint, 0.06), borderRadius: 16, padding: 14 }}>
             <T style={{ fontSize: 14 }}>Η σελίδα σου δεν φαίνεται ακόμα στην αναζήτηση. Άνοιξε τη «Δημοσίευση» από το Κατάστημα.</T>
@@ -84,6 +86,7 @@ export default function Today() {
       )}
       <DayOpenBox biz={biz} date={date} override={D.override} setOverride={D.setOverride} onSaved={D.load} />
       <HourList biz={biz} date={date} slots={slots} onChange={reload} closed={D.override.closed} />
+      {biz.is_published && D.day.length === 0 && <ShareBox bizId={biz.id} name={biz.name} />}
       <Attention biz={biz} />
     </ScrollView>
   );

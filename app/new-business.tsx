@@ -21,6 +21,7 @@ import { ServiceBoard, ServiceFields, schedOf, withSched, type Sched } from '../
 import { blankFor, groupOf, svcKind } from '../lib/owner/svcKind';
 import { PackFields, packMissing, savePack, suggestPacks, type PackForm } from '../lib/owner/packs';
 import { sb } from '../lib/supabase';
+import { ShareBox } from '../lib/owner/ShareBox';
 
 /* Οδηγός «Νέα επιχείρηση»: ο ιδιοκτήτης φτιάχνει τη σελίδα του μία επιλογή τη φορά.
    Είδος → όνομα → πού είστε → φωτογραφίες & χρώμα → υπηρεσίες → ωράριο → κανόνες → τελικός έλεγχος.
@@ -221,7 +222,8 @@ export default function NewBusiness() {
               : 'Όταν είσαι έτοιμος, άνοιξε τη «Δημοσίευση» από τις Ρυθμίσεις για να φαίνεσαι στην αναζήτηση.'}
           </Text>
         </View>
-        <PagePreview biz={b} />
+        {/* Δημοσιευμένη: αντί για προεπισκόπηση, «Φέρε τους πελάτες σου» (σύνδεσμος, Viber/WhatsApp, QR) — έλεγχος 2026-12-01 */}
+        {b.is_published ? <ShareBox bizId={done} name={b.name} /> : <PagePreview biz={b} />}
       </Animated.View>
       <View style={{ gap: 10 }}>
         <Btn title="Δες τη σελίδα σου" onPress={() => router.replace(`/store/${done}`)} />
