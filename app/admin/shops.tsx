@@ -17,9 +17,10 @@ export default function Shops() {
   const [cat, setCat] = useState('all');
   const all = data ?? [];
   const count = (fn: (b: any) => boolean) => all.filter(fn).length;
+  const pend = (b: any) => b.suspended && b.suspend_reason === 'Περιμένει έγκριση';
   const list = useMemo(() => {
     const t = q.trim().toLowerCase();
-    return all.filter((b) => (f === 'all' || (f === 'live' ? b.is_published && !b.suspended : f === 'draft' ? !b.is_published && !b.suspended : b.suspended))
+    return all.filter((b) => (f === 'all' || (f === 'live' ? b.is_published && !b.suspended : f === 'draft' ? !b.is_published && !b.suspended : f === 'wait' ? pend(b) : b.suspended && !pend(b)))
       && (cat === 'all' || b.category === cat)
       && (!t || [b.name, b.city, b.owner?.name, b.owner?.email].some((x) => String(x ?? '').toLowerCase().includes(t))));
   }, [all, q, f, cat]);
@@ -27,8 +28,8 @@ export default function Shops() {
   return (
     <Page title="Καταστήματα" sub={data ? String(all.length) : undefined} right={<Search value={q} onChange={setQ} placeholder="Όνομα, πόλη, ιδιοκτήτης…" />}>
       <Chips value={f} onChange={setF} items={[
-        { key: 'all', label: 'Όλα' }, { key: 'live', label: `Δημοσιευμένα ${count((b) => b.is_published && !b.suspended)}` },
-        { key: 'draft', label: `Πρόχειρα ${count((b) => !b.is_published && !b.suspended)}` }, { key: 'off', label: `Σε αναστολή ${count((b) => b.suspended)}` }]} />
+        { key: 'all', label: 'Όλα' }, ...(count(pend) ? [{ key: 'wait', label: `⏳ Περιμένουν έγκριση ${count(pend)}` }] : []), { key: 'live', label: `Δημοσιευμένα ${count((b) => b.is_published && !b.suspended)}` },
+        { key: 'draft', label: `Πρόχειρα ${count((b) => !b.is_published && !b.suspended)}` }, { key: 'off', label: `Σε αναστολή ${count((b) => b.suspended && !pend(b))}` }]} />
       {cats.length > 1 && <Chips value={cat} onChange={setCat} items={[{ key: 'all', label: 'Όλα τα είδη' }, ...cats.map((c) => ({ key: c.key, label: c.label }))]} />}
       {!data ? <Loading error={error} /> : wide ? (
         <View style={{ borderWidth: 1, borderColor: C.line, borderRadius: 18, overflow: 'hidden' }}>

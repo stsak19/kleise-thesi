@@ -56,7 +56,10 @@ export async function act(run: () => Promise<any>, done?: () => void) {
 
 /* Ενέργειες (κοινές για λίστες και καρτέλες). */
 export const adminActions = {
-  suspendBiz: (b: { id: string; name: string; suspended?: boolean }, done: () => void) => b.suspended
+  suspendBiz: (b: { id: string; name: string; suspended?: boolean; suspend_reason?: string | null }, done: () => void) => b.suspended && b.suspend_reason === 'Περιμένει έγκριση'
+    ? confirmAct('Έγκριση καταστήματος', `Το «${b.name}» θα φαίνεται στους πελάτες και θα δέχεται κρατήσεις. Ο ιδιοκτήτης θα πάρει ειδοποίηση.`, 'Έγκριση',
+        () => rpc('admin_suspend_business', { p_id: b.id, p_on: false }), done)
+    : b.suspended
     ? confirmAct('Ενεργοποίηση', `Το «${b.name}» θα φαίνεται ξανά στους πελάτες.`, 'Ενεργοποίηση',
         () => rpc('admin_suspend_business', { p_id: b.id, p_on: false }), done)
     : promptText('Αναστολή καταστήματος', `Το «${b.name}» θα κρυφτεί και δεν θα δέχεται κρατήσεις. Λόγος (τον βλέπει ο ιδιοκτήτης, προαιρετικό):`,

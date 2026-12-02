@@ -22,6 +22,8 @@ import { blankFor, groupOf, svcKind } from '../lib/owner/svcKind';
 import { PackFields, packMissing, savePack, suggestPacks, type PackForm } from '../lib/owner/packs';
 import { sb } from '../lib/supabase';
 import { ShareBox } from '../lib/owner/ShareBox';
+import { Confetti } from '../lib/Confetti';
+import { isPending } from '../lib/owner/approval';
 
 /* Οδηγός «Νέα επιχείρηση»: ο ιδιοκτήτης φτιάχνει τη σελίδα του μία επιλογή τη φορά.
    Είδος → όνομα → πού είστε → φωτογραφίες & χρώμα → υπηρεσίες → ωράριο → κανόνες → τελικός έλεγχος.
@@ -69,6 +71,7 @@ export default function NewBusiness() {
   const [removed, setRemoved] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<string | null>(null); // id καταστήματος όταν αποθηκευτεί
+  const [pend, setPend] = useState(false); // νέο κατάστημα που περιμένει έγκριση από το SpotOn (031)
   const [peek, setPeek] = useState(false); // κινητό: όλη η σελίδα σε φύλλο
   const [kb, setKb] = useState(false); // ανοιχτό πληκτρολόγιο: κρύβεται το κουμπί προεπισκόπησης
   useEffect(() => {
@@ -201,6 +204,8 @@ export default function NewBusiness() {
       else setPacks([]);
     }
     r.warnings.forEach((w) => say('Προσοχή', w));
+    const { data: st } = await sb.from('businesses').select('suspended_at, suspend_reason').eq('id', r.id).maybeSingle();
+    setPend(isPending(st));
     setDone(r.id);
   };
 
@@ -219,17 +224,25 @@ export default function NewBusiness() {
         <View style={{ gap: 8 }}>
           <Text style={[s.title, { textAlign: 'center' }]}>Η σελίδα σου{'\n'}είναι έτοιμη! 🎉</Text>
           <Text style={{ color: C.mute, fontSize: 16, lineHeight: 23, textAlign: 'center' }}>
-            {b.is_published ? 'Οι πελάτες σου μπορούν ήδη να βρουν το κατάστημα και να κλείσουν θέση.'
+            {pend ? 'Το κατάστημά σου περιμένει έγκριση από το SpotOn. Μόλις εγκριθεί θα φαίνεται στους πελάτες και θα σου έρθει ειδοποίηση.'
+              : b.is_published ? 'Οι πελάτες σου μπορούν ήδη να βρουν το κατάστημα και να κλείσουν θέση.'
               : 'Όταν είσαι έτοιμος, άνοιξε τη «Δημοσίευση» από τις Ρυθμίσεις για να φαίνεσαι στην αναζήτηση.'}
           </Text>
         </View>
         {/* Δημοσιευμένη: αντί για προεπισκόπηση, «Φέρε τους πελάτες σου» (σύνδεσμος, Viber/WhatsApp, QR) — έλεγχος 2026-12-01 */}
-        {b.is_published ? <ShareBox bizId={done} name={b.name} /> : <PagePreview biz={b} />}
+        {pend && (
+          <View style={{ alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: alpha('#b07600', 0.12) }}>
+            <Text style={{ color: '#8a5d00', fontWeight: '800', fontSize: 14 }}>⏳ Περιμένει έγκριση</Text>
+          </View>
+        )}
+        {b.is_published && !pend ? <ShareBox bizId={done} name={b.name} /> : <PagePreview biz={b} />}
       </Animated.View>
       <View style={{ gap: 10 }}>
         <Btn title="Δες τη σελίδα σου" onPress={() => router.replace(`/store/${done}`)} />
         <Btn kind="ghost" title="Πήγαινε στο πρόγραμμά μου" onPress={() => switchMode('biz', () => goHome(router, 'biz'))} />
       </View>
+      {/* Σερπαντίνες μία φορά όταν ανοίγει η οθόνη. */}
+      <Confetti />
     </View>
   );
 

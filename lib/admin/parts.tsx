@@ -234,6 +234,7 @@ export const Loading = ({ error }: { error?: string | null }) => (
 
 /* Κατάσταση καταστήματος / λογαριασμού. */
 export function ShopTag({ b }: { b: any }) {
+  if (b.suspended && b.suspend_reason === 'Περιμένει έγκριση') return <Pill text="Περιμένει έγκριση" color="#b07600" />;
   if (b.suspended) return <Pill text="Σε αναστολή" tone="bad" />;
   if (!b.is_published) return <Pill text="Πρόχειρο" />;
   if (b.services === 0) return <Pill text="Χωρίς υπηρεσίες" color="#b07600" />;

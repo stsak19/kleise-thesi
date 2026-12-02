@@ -6,6 +6,7 @@ import { C, ScreenHeader, T, alpha, iso, s } from '../../../lib/ui';
 import { CameBox, DayOpenBox, DeskList, PackRequestsBox, PendingBox, useWide } from '../../../lib/owner/desk';
 import { NoPacksNote } from '../../../lib/owner/packs';
 import { ShareBox } from '../../../lib/owner/ShareBox';
+import { StatusNote, isLive } from '../../../lib/owner/approval';
 import { AddEntrySheet, freeGaps, useBizSetup } from '../../../lib/owner/entry';
 
 /* «Πρόγραμμα» (ενώνει τα παλιά Σήμερα και Ημερολόγιο).
@@ -54,12 +55,8 @@ export default function Today() {
       </ScrollView>
       <ScrollView style={{ width: 380, flexGrow: 0, borderLeftWidth: 1, borderLeftColor: C.line }} contentContainerStyle={{ padding: 20, paddingTop: 26, gap: 12 }}>
         <DayOpenBox biz={biz} date={date} override={D.override} setOverride={D.setOverride} onSaved={D.load} />
-        {biz.is_published && real.length === 0 && <ShareBox bizId={biz.id} name={biz.name} />}
-        {!biz.is_published && (
-          <View style={{ backgroundColor: alpha(C.tint, 0.06), borderRadius: 16, padding: 14 }}>
-            <T style={{ fontSize: 14 }}>Η σελίδα σου δεν φαίνεται ακόμα στην αναζήτηση. Άνοιξε τη «Δημοσίευση» από το Κατάστημα.</T>
-          </View>
-        )}
+        {isLive(biz) && real.length === 0 && <ShareBox bizId={biz.id} name={biz.name} />}
+        <StatusNote biz={biz} />
         <NoPacksNote biz={biz} />
         <PendingBox biz={biz} list={D.pending} onDone={D.load} />
         <PackRequestsBox biz={biz} list={D.packReqs} onDone={D.load} />
@@ -78,11 +75,7 @@ export default function Today() {
       </View>
 
       <View style={{ gap: 12 }}>
-        {!biz.is_published && (
-          <View style={{ backgroundColor: alpha(C.tint, 0.06), borderRadius: 16, padding: 14 }}>
-            <T style={{ fontSize: 14 }}>Η σελίδα σου δεν φαίνεται ακόμα στην αναζήτηση. Άνοιξε τη «Δημοσίευση» από την καρτέλα Κατάστημα.</T>
-          </View>
-        )}
+        <StatusNote biz={biz} />
         <NoPacksNote biz={biz} />
         <NewClients biz={biz} list={D.pending} onDone={D.load} />
         <PackRequestsBox biz={biz} list={D.packReqs} onDone={D.load} />
@@ -100,7 +93,7 @@ export default function Today() {
       )}
       <DayOpenBox biz={biz} date={date} override={D.override} setOverride={D.setOverride} onSaved={D.load} />
       <HourList biz={biz} date={date} slots={slots} onChange={reload} closed={D.override.closed} gaps={gaps} onAdd={onAdd} />
-      {biz.is_published && real.length === 0 && <ShareBox bizId={biz.id} name={biz.name} />}
+      {isLive(biz) && real.length === 0 && <ShareBox bizId={biz.id} name={biz.name} />}
       <Attention biz={biz} />
       {sheet}
     </ScrollView>

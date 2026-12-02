@@ -42,6 +42,7 @@
 | 028 | Αλλαγή ώρας ραντεβού: `reschedule_booking` (πελάτης ως το όριο ακύρωσης σε ελεύθερη ώρα, επιχείρηση και για ραντεβού χωρίς λογαριασμό), `move_target` | μετά το 027 |
 | 029 | Push στην ιστοσελίδα: `push_subs`, `save_push_sub`, `notifications.pushed_at`, trigger που καλεί την Edge Function `push` (pg_net). Θέλει και τη function «push» | μετά το 028 |
 | 030 | Κλειδιά push που φτιάχνει μόνη της η function: `push_config` (χωρίς πρόσβαση από την εφαρμογή), `push_public_key()` | μετά το 029 |
+| 031 | Έγκριση νέων καταστημάτων: νέο κατάστημα μπαίνει σε αναστολή με λόγο «Περιμένει έγκριση» ώσπου ο super admin να πατήσει «Έγκριση» (`admin_suspend_business`)· ειδοποίηση στους admin· ο ιδιοκτήτης δεν αλλάζει μόνος του την αναστολή | μετά το 010 |
 
 ## Edge Functions
 `supabase/functions/viva-pay`, `viva-webhook`: ανεβαίνουν με επικόλληση στο Supabase → Edge Functions. Secrets μόνο εκεί. Δες paketa-pliromes.md.

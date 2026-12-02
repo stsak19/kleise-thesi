@@ -16,15 +16,23 @@ export default function Shop() {
   const total = (b.bookings_30 ?? 0) + (b.cancelled_30 ?? 0);
   const rate = total ? Math.round((100 * b.cancelled_30) / total) : 0;
   const gone = () => router.replace('/admin/shops');
+  const pending = b.suspended && b.suspend_reason === 'Περιμένει έγκριση';
   return (
     <Page eyebrow={<Crumb />} title={b.name} right={<>
       <ShopTag b={b} />
       <Small title="Σελίδα καταστήματος" onPress={() => router.push(`/store/${b.id}` as any)} />
       {b.owner && <Small title="Μήνυμα στον ιδιοκτήτη" onPress={() => adminActions.message(b.owner, reload)} />}
-      <Small title={b.suspended ? 'Ενεργοποίηση' : 'Αναστολή'} danger={!b.suspended} onPress={() => adminActions.suspendBiz(b, reload)} />
+      {pending && <Small title="Έγκριση" onPress={() => adminActions.suspendBiz(b, reload)} />}
+      <Small title={pending ? 'Απόρριψη (αναστολή)' : b.suspended ? 'Ενεργοποίηση' : 'Αναστολή'} danger={!b.suspended || pending}
+        onPress={() => pending ? adminActions.suspendBiz({ ...b, suspended: false }, reload) : adminActions.suspendBiz(b, reload)} />
       <Small title="Διαγραφή" danger onPress={() => adminActions.deleteBiz(b, gone)} />
     </>}>
-      {b.suspended && (
+      {pending && (
+        <View style={{ backgroundColor: '#fff4de', borderRadius: 14, padding: 14 }}>
+          <Text style={{ color: '#8a5d00', fontWeight: '800' }}>Νέο κατάστημα, περιμένει έγκριση: δεν φαίνεται ακόμα στους πελάτες. Δες τη σελίδα του και πάτα «Έγκριση».</Text>
+        </View>
+      )}
+      {b.suspended && !pending && (
         <View style={{ backgroundColor: '#ffe9ed', borderRadius: 14, padding: 14 }}>
           <Text style={{ color: C.bad, fontWeight: '800' }}>Σε αναστολή: δεν φαίνεται στους πελάτες και δεν δέχεται κρατήσεις.{b.suspend_reason ? ` Λόγος: ${b.suspend_reason}` : ''}</Text>
         </View>
