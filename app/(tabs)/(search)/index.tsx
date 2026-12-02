@@ -201,7 +201,7 @@ export default function Home() {
               <Text style={{ color: C.mute, fontWeight: '700', fontSize: 14 }}>Δες όλα τα καταστήματα ›</Text>
             </Pressable>
           )}
-          {loaded && list.length === 0 && empty}
+          {/* Χωρίς «Τα πρώτα καταστήματα έρχονται σύντομα» εδώ: κρυβόταν πίσω από την κάτω μπάρα (Στάθης 2026-12-02). */}
         </View>
       ) : (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: 4, paddingBottom: TAB_SPACE, gap: 16 }} keyboardShouldPersistTaps="handled">
