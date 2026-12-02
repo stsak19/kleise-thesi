@@ -137,11 +137,26 @@ export function ServiceForm({ svc, onChange, onDelete }: { svc: Svc; onChange: (
 }
 
 /* Βήμα ωραρίου (εκδοχή Α, Στάθης 2026-12-02): τρεις ερωτήσεις για όλες τις μέρες μαζί.
-   1. Ποιες μέρες δουλεύεις; 2. Τι ώρα ανοίγεις και κλείνεις; 3. Κλείνεις το μεσημέρι; (Ναι/Όχι + από–έως).
+   1. Ποιες μέρες δουλεύεις; 2. Τι ώρα ανοίγεις και κλείνεις; 3. Κλείνεις κάποια ώρα μέσα στη μέρα; (Ναι/Όχι + όσα κενά θέλει, από–έως).
    Αν κάποια μέρα έχει άλλες ώρες, «Κάποια μέρα έχει άλλες ώρες;» ανοίγει το ωράριο ανά μέρα (DayByDay). */
-type Plan = { opens: string; closes: string; lunch: boolean; from: string; to: string };
-const DEF_PLAN: Plan = { opens: '09:00', closes: '17:00', lunch: false, from: '14:00', to: '17:00' };
-const spansOf = (p: Plan) => (p.lunch ? [{ opens: p.opens, closes: p.from }, { opens: p.to, closes: p.closes }] : [{ opens: p.opens, closes: p.closes }]);
+type Gap = { from: string; to: string };
+type Plan = { opens: string; closes: string; lunch: boolean; gaps: Gap[] };
+const DEF_GAP: Gap = { from: '14:00', to: '17:00' };
+const DEF_PLAN: Plan = { opens: '09:00', closes: '17:00', lunch: false, gaps: [DEF_GAP] };
+/* Ανοιχτά διαστήματα: από το άνοιγμα ως το πρώτο κενό, ανάμεσα στα κενά, και από το τελευταίο κενό ως το κλείσιμο. */
+const spansOf = (p: Plan) => {
+  if (!p.lunch || !p.gaps.length) return [{ opens: p.opens, closes: p.closes }];
+  const g = [...p.gaps].sort((a, z) => a.from.localeCompare(z.from));
+  return [p.opens, ...g.map((x) => x.to)].map((o, i) => ({ opens: o, closes: i < g.length ? g[i].from : p.closes }));
+};
+/* Νέο κενό μετά το τελευταίο: μία ώρα, μισή ώρα μετά. */
+const nextGap = (gaps: Gap[]): Gap => {
+  const m = (t: string) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+  const t = (x: number) => `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`;
+  const last = [...gaps].sort((a, z) => a.to.localeCompare(z.to)).pop();
+  const start = Math.min(last ? m(last.to) + 60 : 14 * 60, 22 * 60);
+  return { from: t(start), to: t(start + 60) };
+};
 /* Αν όλες οι ανοιχτές μέρες έχουν τις ίδιες 1–2 ώρες, τις γυρνά σε Plan· αλλιώς null (ωράριο ανά μέρα). */
 function planOf(hours: Hours): Plan | null {
   const gen = hours.filter((h) => h.svc === null);
@@ -152,8 +167,7 @@ function planOf(hours: Hours): Plan | null {
   if (days.some((d) => key(d) !== key(days[0]))) return null;
   const x = spans(days[0]);
   if (x.length === 1) return { ...DEF_PLAN, opens: x[0].opens, closes: x[0].closes };
-  if (x.length === 2) return { opens: x[0].opens, closes: x[1].closes, lunch: true, from: x[0].closes, to: x[1].opens };
-  return null;
+  return { opens: x[0].opens, closes: x[x.length - 1].closes, lunch: true, gaps: x.slice(1).map((h, i) => ({ from: x[i].closes, to: h.opens })) };
 }
 /* «Δευτέρα – Σάββατο» για συνεχόμενες μέρες, αλλιώς «Δευ, Τετ, Παρ». */
 export function daysLabel(days: number[]) {
@@ -169,7 +183,7 @@ export function HoursEditor({ hours, setHours }: { hours: Hours; setHours: (h: H
   const days = WEEK.filter((d) => hours.some((h) => h.svc === null && h.weekday === d));
   const write = (ds: number[], p: Plan) =>
     setHours([...hours.filter((h) => h.svc !== null), ...WEEK.filter((d) => ds.includes(d)).flatMap((d) => spansOf(p).map((x) => ({ weekday: d, ...x, svc: null })))]);
-  const setPlan = (q: Partial<Plan>) => { const p = { ...plan, ...q }; setPlanState(p); write(days, p); };
+  const setPlan = (q: Partial<Plan>) => { const p = { ...plan, ...q }; if (p.lunch && !p.gaps.length) p.gaps = [DEF_GAP]; setPlanState(p); write(days, p); };
   const flip = (d: number) => write(days.includes(d) ? days.filter((x) => x !== d) : [...days, d], plan);
 
   if (custom) return (
@@ -193,7 +207,8 @@ export function HoursEditor({ hours, setHours }: { hours: Hours; setHours: (h: H
       ))}
     </View>
   );
-  const spans = spansOf(plan).map((x) => `${x.opens}–${x.closes}`).join(' και ');
+  const parts = spansOf(plan).map((x) => `${x.opens}–${x.closes}`);
+  const spans = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} και ${parts[parts.length - 1]}` : parts[0];
   return (
     <View style={{ gap: 22 }}>
       <View style={{ gap: 10 }}>
@@ -216,7 +231,7 @@ export function HoursEditor({ hours, setHours }: { hours: Hours; setHours: (h: H
         {pair(['Ανοίγει', plan.opens, (v) => setPlan({ opens: v })], ['Κλείνει', plan.closes, (v) => setPlan({ closes: v })])}
       </View>
       <View style={{ gap: 10 }}>
-        {Q(3, "Κλείνεις το μεσημέρι;")}
+        {Q(3, "Κλείνεις κάποια ώρα μέσα στη μέρα;")}
         <View style={{ flexDirection: 'row', backgroundColor: C.soft, borderRadius: 14, padding: 4 }}>
           {[false, true].map((v) => {
             const on = plan.lunch === v;
@@ -228,7 +243,22 @@ export function HoursEditor({ hours, setHours }: { hours: Hours; setHours: (h: H
             );
           })}
         </View>
-        {plan.lunch && pair(['Κλειστά από', plan.from, (v) => setPlan({ from: v })], ['έως', plan.to, (v) => setPlan({ to: v })])}
+        {plan.lunch && plan.gaps.map((g, i) => {
+          const put = (q: Partial<Gap>) => setPlan({ gaps: plan.gaps.map((x, j) => (j === i ? { ...x, ...q } : x)) });
+          return (
+            <View key={i} style={[s.row, { gap: 8, alignItems: 'flex-end' }]}>
+              <View style={{ flex: 1 }}>{pair(['Κλειστά από', g.from, (v) => put({ from: v })], ['έως', g.to, (v) => put({ to: v })])}</View>
+              {plan.gaps.length > 1 && <Pressable onPress={() => setPlan({ gaps: plan.gaps.filter((_, j) => j !== i) })} hitSlop={6} accessibilityLabel="Αφαίρεση κενού"
+                style={{ width: 36, height: 36, marginBottom: 8, borderRadius: 18, backgroundColor: alpha(C.bad, 0.1), alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="close" size={14} color={C.bad} /></Pressable>}
+            </View>
+          );
+        })}
+        {plan.lunch && (
+          <Pressable onPress={() => setPlan({ gaps: [...plan.gaps, nextGap(plan.gaps)] })} hitSlop={6} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, alignSelf: 'flex-start' })}>
+            <Text style={{ color: C.tint, fontWeight: '700', fontSize: 14 }}>+ Κλείνω κι άλλη ώρα</Text>
+          </Pressable>
+        )}
       </View>
       <View style={{ backgroundColor: alpha(C.ok, 0.1), borderRadius: 14, padding: 14 }}>
         <Text style={{ color: days.length ? C.ok : C.mute, fontWeight: '700', fontSize: 14, lineHeight: 20 }}>
