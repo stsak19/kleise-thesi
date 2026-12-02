@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, TextStyle, View, ViewStyle, useWindowDimensions } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Modal, Pressable, ScrollView, View, ViewStyle, useWindowDimensions } from 'react-native';
 import { Text, TextInput } from './Txt';
 import { Btn, C, Icon, alpha } from './ui';
 
 /* Ελεύθερη επιλογή ώρας παντού στην εφαρμογή.
-   TimeBtn: κουμπί «08:35» που ανοίγει φύλλο με πλέγμα ωρών (00–23) και λεπτών (ανά 5).
+   TimeBtn: κουμπί «08:35» που ανοίγει φύλλο με δύο τροχούς που κυλάνε, ώρα (00–23) και λεπτά (ανά 5), όπως το ξυπνητήρι του iPhone.
    AmountPick: έτοιμες επιλογές («1 ώρα», «1 μέρα») + «+ Άλλο» για ό,τι αριθμό θέλει ο καθένας
    σε λεπτά / ώρες / μέρες. Η τιμή κρατιέται πάντα στη μικρότερη μονάδα (λεπτά ή μέρες). */
 
@@ -61,26 +61,60 @@ function Cell({ label, on, onPress, basis }: { label: string; on: boolean; onPre
   );
 }
 
-const lbl: TextStyle = { color: C.mute, fontWeight: '800', fontSize: 12, letterSpacing: 0.4, marginTop: 12, marginBottom: 4 };
 
-/* Φύλλο επιλογής ώρας: ώρα πάνω, λεπτά κάτω. Αν η ώρα έχει λεπτά εκτός πεντάλεπτου (π.χ. 08:37), φαίνονται κι αυτά. */
+/* Τροχός που κυλάει (όπως το ξυπνητήρι του iPhone, Στάθης 2026-12-02): η επιλεγμένη τιμή είναι στη μέση, μέσα στη γκρι λωρίδα.
+   Όταν σταματήσει η κύλιση, κουμπώνει στην πιο κοντινή τιμή. Πατώντας μια τιμή πάει κι αυτή στη μέση. */
+const IH = 44, VIS = 5;
+function Wheel({ items, value, onChange, fmt, label }: { items: number[]; value: number; onChange: (v: number) => void; fmt: (v: number) => string; label: string }) {
+  const ref = useRef<any>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const start = Math.max(0, items.indexOf(value));
+  const [y, setY] = useState(start * IH);
+  useEffect(() => { const t = setTimeout(() => ref.current?.scrollTo({ y: start * IH, animated: false }), 0); return () => clearTimeout(t); }, []);
+  const settle = (yy: number) => {
+    const i = Math.min(items.length - 1, Math.max(0, Math.round(yy / IH)));
+    if (Math.abs(yy - i * IH) > 1) ref.current?.scrollTo({ y: i * IH, animated: true });
+    onChange(items[i]);
+  };
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  return (
+    <View style={{ flex: 1, height: IH * VIS }} accessibilityLabel={label}>
+      <ScrollView ref={ref} showsVerticalScrollIndicator={false} scrollEventThrottle={16} contentContainerStyle={{ paddingVertical: IH * 2 }}
+        onScroll={(e) => {
+          const yy = e.nativeEvent.contentOffset.y; setY(yy);
+          if (timer.current) clearTimeout(timer.current);
+          timer.current = setTimeout(() => settle(yy), 140);
+        }}>
+        {items.map((v, i) => {
+          const d = Math.min(2.5, Math.abs(i * IH - y) / IH);
+          return (
+            <Pressable key={v} onPress={() => ref.current?.scrollTo({ y: i * IH, animated: true })} accessibilityRole="button" accessibilityState={{ selected: v === value }}
+              style={{ height: IH, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: C.text, fontWeight: d < 0.5 ? '800' : '600', fontSize: 24, opacity: Math.max(0.2, 1 - d * 0.32),
+                transform: [{ scale: 1 - d * 0.08 }] }}>{fmt(v)}</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+    </View>
+  );
+}
+
+/* Φύλλο επιλογής ώρας: δύο τροχοί, ώρα και λεπτά. Αν η ώρα έχει λεπτά εκτός πεντάλεπτου (π.χ. 08:37), φαίνονται κι αυτά. */
 export function TimeSheet({ value, title, sub, onClose, onPick }:
   { value: string; title: string; sub?: string; onClose: () => void; onPick: (v: string) => void }) {
   const t = normTime(value);
   const [h, setH] = useState(+t.slice(0, 2));
   const [m, setM] = useState(+t.slice(3, 5));
-  useEffect(() => { const x = normTime(value); setH(+x.slice(0, 2)); setM(+x.slice(3, 5)); }, [value]);
-  const mins = MINS.includes(m) ? MINS : [...MINS, m].sort((a, z) => a - z);
+  const [mins] = useState(() => (MINS.includes(m) ? MINS : [...MINS, m].sort((a, z) => a - z)));
   return (
     <Sheet title={title} sub={sub} onClose={onClose} onDone={() => { onPick(`${p2(h)}:${p2(m)}`); onClose(); }}>
-      <Text style={{ color: C.text, fontWeight: '800', fontSize: 44, letterSpacing: -1, textAlign: 'center', marginTop: 4 }}>{p2(h)}:{p2(m)}</Text>
-      <Text style={lbl}>ΩΡΑ</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-        {HOURS.map((x) => <Cell key={x} label={p2(x)} on={x === h} onPress={() => setH(x)} basis="14%" />)}
-      </View>
-      <Text style={lbl}>ΛΕΠΤΑ</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-        {mins.map((x) => <Cell key={x} label={`:${p2(x)}`} on={x === m} onPress={() => setM(x)} basis="14%" />)}
+      <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'center', width: '100%', maxWidth: 260, marginTop: 10 }}>
+        {/* Μία γκρι λωρίδα πίσω και από τους δύο τροχούς: εκεί είναι η ώρα που διάλεξες. */}
+        <View pointerEvents="none" style={{ position: 'absolute', left: -8, right: -8, top: IH * 2, height: IH, borderRadius: 12, backgroundColor: C.soft }} />
+        <Wheel items={HOURS} value={h} onChange={setH} fmt={p2} label="Ώρα" />
+        <Text style={{ color: C.text, fontWeight: '800', fontSize: 24, paddingHorizontal: 6 }}>:</Text>
+        <Wheel items={mins} value={m} onChange={setM} fmt={p2} label="Λεπτά" />
       </View>
     </Sheet>
   );
