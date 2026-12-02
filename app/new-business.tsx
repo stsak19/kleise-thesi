@@ -376,7 +376,7 @@ export default function NewBusiness() {
                 </Pressable>
               ))}
             </View>
-            <ToggleCard title="Δημοσίευση στην αναζήτηση" sub="Οι πελάτες βρίσκουν το κατάστημα και κλείνουν θέση από σήμερα."
+            <ToggleCard title="Δημοσίευση στην αναζήτηση" sub={b.id ? "Οι πελάτες βρίσκουν το κατάστημα και κλείνουν θέση." : "Οι πελάτες βρίσκουν το κατάστημα και κλείνουν θέση, μόλις το εγκρίνει το SpotOn."}
               value={!!b.is_published} onChange={(v) => setB({ ...b, is_published: v })} />
           </View>
         );
