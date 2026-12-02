@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Text } from '../Txt';
-import { C, CATEGORIES, Card, Icon, Input, Toggle, alpha, onColor, s, shadow } from '../ui';
+import { C, CATEGORIES, Card, DAYS, Icon, Input, Toggle, alpha, onColor, s, shadow } from '../ui';
 import { screenFor } from '../bizscreen';
 import { TimeBtn } from '../TimePick';
 import { DAYNAME, Hours, Svc, WEEK, newKey, nextSpan } from './save';
@@ -135,8 +136,113 @@ export function ServiceForm({ svc, onChange, onDelete }: { svc: Svc; onChange: (
   );
 }
 
-/* Βήμα ωραρίου: κάθε μέρα ανοιχτά/κλειστά, ώρες και διάλειμμα. */
+/* Βήμα ωραρίου (εκδοχή Α, Στάθης 2026-12-02): τρεις ερωτήσεις για όλες τις μέρες μαζί.
+   1. Ποιες μέρες δουλεύεις; 2. Τι ώρα ανοίγεις και κλείνεις; 3. Κλείνεις το μεσημέρι; (Ναι/Όχι + από–έως).
+   Αν κάποια μέρα έχει άλλες ώρες, «Κάποια μέρα έχει άλλες ώρες;» ανοίγει το ωράριο ανά μέρα (DayByDay). */
+type Plan = { opens: string; closes: string; lunch: boolean; from: string; to: string };
+const DEF_PLAN: Plan = { opens: '09:00', closes: '17:00', lunch: false, from: '14:00', to: '17:00' };
+const spansOf = (p: Plan) => (p.lunch ? [{ opens: p.opens, closes: p.from }, { opens: p.to, closes: p.closes }] : [{ opens: p.opens, closes: p.closes }]);
+/* Αν όλες οι ανοιχτές μέρες έχουν τις ίδιες 1–2 ώρες, τις γυρνά σε Plan· αλλιώς null (ωράριο ανά μέρα). */
+function planOf(hours: Hours): Plan | null {
+  const gen = hours.filter((h) => h.svc === null);
+  const days = WEEK.filter((d) => gen.some((h) => h.weekday === d));
+  if (!days.length) return DEF_PLAN;
+  const spans = (d: number) => gen.filter((h) => h.weekday === d).sort((a, z) => a.opens.localeCompare(z.opens));
+  const key = (d: number) => spans(d).map((h) => `${h.opens}-${h.closes}`).join(',');
+  if (days.some((d) => key(d) !== key(days[0]))) return null;
+  const x = spans(days[0]);
+  if (x.length === 1) return { ...DEF_PLAN, opens: x[0].opens, closes: x[0].closes };
+  if (x.length === 2) return { opens: x[0].opens, closes: x[1].closes, lunch: true, from: x[0].closes, to: x[1].opens };
+  return null;
+}
+/* «Δευτέρα – Σάββατο» για συνεχόμενες μέρες, αλλιώς «Δευ, Τετ, Παρ». */
+export function daysLabel(days: number[]) {
+  const idx = days.map((d) => WEEK.indexOf(d)).sort((a, z) => a - z);
+  if (idx.length > 2 && idx[idx.length - 1] - idx[0] === idx.length - 1) return `${DAYNAME[WEEK[idx[0]]]} – ${DAYNAME[WEEK[idx[idx.length - 1]]]}`;
+  return idx.map((i) => (idx.length === 1 ? DAYNAME[WEEK[i]] : DAYS[WEEK[i]])).join(', ');
+}
+
 export function HoursEditor({ hours, setHours }: { hours: Hours; setHours: (h: Hours) => void }) {
+  const found = planOf(hours);
+  const [plan, setPlanState] = useState<Plan>(found ?? DEF_PLAN);
+  const [custom, setCustom] = useState(found === null);
+  const days = WEEK.filter((d) => hours.some((h) => h.svc === null && h.weekday === d));
+  const write = (ds: number[], p: Plan) =>
+    setHours([...hours.filter((h) => h.svc !== null), ...WEEK.filter((d) => ds.includes(d)).flatMap((d) => spansOf(p).map((x) => ({ weekday: d, ...x, svc: null })))]);
+  const setPlan = (q: Partial<Plan>) => { const p = { ...plan, ...q }; setPlanState(p); write(days, p); };
+  const flip = (d: number) => write(days.includes(d) ? days.filter((x) => x !== d) : [...days, d], plan);
+
+  if (custom) return (
+    <View style={{ gap: 14 }}>
+      <Pressable onPress={() => { setCustom(false); write(days.length ? days : [1, 2, 3, 4, 5], plan); }} hitSlop={6}
+        style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, alignSelf: 'flex-start' })}>
+        <Text style={{ color: C.tint, fontWeight: '700', fontSize: 14 }}>‹ Ίδιες ώρες σε όλες τις μέρες</Text>
+      </Pressable>
+      <DayByDay hours={hours} setHours={setHours} />
+    </View>
+  );
+
+  const Q = (n: number, t: string) => <Text style={{ color: C.text, fontWeight: '800', fontSize: 16 }}>{n}. {t}</Text>;
+  const pair = (a: [string, string, (v: string) => void], b: [string, string, (v: string) => void]) => (
+    <View style={[s.row, { gap: 8 }]}>
+      {[a, b].map(([label, v, on], i) => (
+        <View key={i} style={{ flex: 1, gap: 4 }}>
+          <Text style={{ color: C.mute, fontSize: 12, fontWeight: '700', textAlign: 'center' }}>{label}</Text>
+          <TimeBtn value={v} title={label} onChange={on} />
+        </View>
+      ))}
+    </View>
+  );
+  const spans = spansOf(plan).map((x) => `${x.opens}–${x.closes}`).join(' και ');
+  return (
+    <View style={{ gap: 22 }}>
+      <View style={{ gap: 10 }}>
+        {Q(1, "Ποιες μέρες δουλεύεις;")}
+        <View style={{ flexDirection: 'row', gap: 6 }}>
+          {WEEK.map((d) => {
+            const on = days.includes(d);
+            return (
+              <Pressable key={d} onPress={() => flip(d)} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={DAYNAME[d]}
+                style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center',
+                  backgroundColor: on ? C.text : C.soft, opacity: pressed ? 0.75 : 1 })}>
+                <Text style={{ color: on ? C.bg : C.mute, fontWeight: '800', fontSize: 13 }}>{DAYS[d]}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+      <View style={{ gap: 10 }}>
+        {Q(2, "Τι ώρα ανοίγεις και κλείνεις;")}
+        {pair(['Ανοίγει', plan.opens, (v) => setPlan({ opens: v })], ['Κλείνει', plan.closes, (v) => setPlan({ closes: v })])}
+      </View>
+      <View style={{ gap: 10 }}>
+        {Q(3, "Κλείνεις το μεσημέρι;")}
+        <View style={{ flexDirection: 'row', backgroundColor: C.soft, borderRadius: 14, padding: 4 }}>
+          {[false, true].map((v) => {
+            const on = plan.lunch === v;
+            return (
+              <Pressable key={String(v)} onPress={() => setPlan({ lunch: v })} accessibilityRole="radio" accessibilityState={{ selected: on }}
+                style={[{ flex: 1, paddingVertical: 11, borderRadius: 11, alignItems: 'center', backgroundColor: on ? C.card : 'transparent' }, on && shadow(2)]}>
+                <Text style={{ color: on ? C.text : C.mute, fontWeight: '700', fontSize: 14 }}>{v ? 'Ναι' : 'Όχι, συνεχόμενα'}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        {plan.lunch && pair(['Κλειστά από', plan.from, (v) => setPlan({ from: v })], ['έως', plan.to, (v) => setPlan({ to: v })])}
+      </View>
+      <View style={{ backgroundColor: alpha(C.ok, 0.1), borderRadius: 14, padding: 14 }}>
+        <Text style={{ color: days.length ? C.ok : C.mute, fontWeight: '700', fontSize: 14, lineHeight: 20 }}>
+          {days.length ? `✓ ${daysLabel(days)} · ${spans}` : 'Διάλεξε τουλάχιστον μία μέρα.'}</Text>
+      </View>
+      <Pressable onPress={() => setCustom(true)} hitSlop={6} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, alignSelf: 'flex-start' })}>
+        <Text style={{ color: C.tint, fontWeight: '700', fontSize: 14 }}>Κάποια μέρα έχει άλλες ώρες; ›</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+/* Ωράριο ανά μέρα (για όποιον έχει διαφορετικές ώρες ανά μέρα): κάθε μέρα ανοιχτά/κλειστά, ώρες και διάλειμμα. */
+function DayByDay({ hours, setHours }: { hours: Hours; setHours: (h: Hours) => void }) {
   const gen = (d: number) => hours.map((h, i) => ({ h, i })).filter(({ h }) => h.svc === null && h.weekday === d);
   const setRow = (i: number, p: Partial<Hours[number]>) => setHours(hours.map((h, j) => (j === i ? { ...h, ...p } : h)));
   const toggle = (d: number) => {
@@ -150,20 +256,11 @@ export function HoursEditor({ hours, setHours }: { hours: Hours; setHours: (h: H
     const last = gen(d).map(({ h }) => h).sort((a, z) => a.closes.localeCompare(z.closes)).pop();
     setHours([...hours, { weekday: d, ...nextSpan(last), svc: null }]);
   };
-  /* Περνά το ωράριο της d σε όλες τις επόμενες μέρες της εβδομάδας (μετά κλείνει όποια θέλει). */
-  const key = (d: number) => gen(d).map(({ h }) => `${h.opens}-${h.closes}`).sort().join(',');
-  const later = (d: number) => WEEK.slice(WEEK.indexOf(d) + 1);
-  const copyOn = (d: number) => {
-    const src = gen(d).map(({ h }) => h);
-    const to = later(d);
-    setHours([...hours.filter((h) => !(h.svc === null && to.includes(h.weekday))), ...to.flatMap((w) => src.map((x) => ({ ...x, weekday: w })))]);
-  };
   return (
     <View style={{ gap: 12 }}>
       {/* Κάθε μέρα στο δικό της πλαίσιο, με κενό και σκιά από κάτω για βάθος. */}
       {WEEK.map((d) => {
         const rows = gen(d).sort((a, z) => a.h.opens.localeCompare(z.h.opens));
-        const canCopy = rows.length > 0 && later(d).length > 0 && later(d).some((w) => key(w) !== key(d));
         return (
           <View key={d} style={[s.card, shadow(2), { padding: 14, gap: 10 }]}>
             <View style={s.row}>
@@ -186,13 +283,7 @@ export function HoursEditor({ hours, setHours }: { hours: Hours; setHours: (h: H
             ))}
             {rows.length > 0 && (
               <Pressable onPress={() => addBreak(d)} hitSlop={6} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, alignSelf: 'flex-start' })}>
-                <Text style={{ color: C.tint, fontWeight: '700', fontSize: 14 }}>+ Διάλειμμα</Text>
-              </Pressable>
-            )}
-            {canCopy && (
-              <Pressable onPress={() => copyOn(d)} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1, backgroundColor: C.text, borderRadius: 12,
-                paddingVertical: 11, paddingHorizontal: 14, alignItems: 'center' })}>
-                <Text style={{ color: C.bg, fontWeight: '800', fontSize: 14 }}>Ίδιο ωράριο και στις επόμενες μέρες</Text>
+                <Text style={{ color: C.tint, fontWeight: '700', fontSize: 14 }}>+ Κι άλλες ώρες</Text>
               </Pressable>
             )}
           </View>

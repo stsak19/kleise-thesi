@@ -42,13 +42,14 @@ const RAIL: Record<Step, (svc: string) => string> = {
 };
 const hrs = (m: number) => amountLabel(m);
 
-/* Νέο κατάστημα: ανοιχτή μόνο η Δευτέρα (με τις προτεινόμενες ώρες του είδους). Ο επιχειρηματίας τη φτιάχνει
-   και με «Ίδιο ωράριο και στις επόμενες μέρες» την περνά στις υπόλοιπες. Τα προγράμματα μαθημάτων μένουν ως έχουν. */
-function onlyMonday(h: Hours): Hours {
+/* Νέο κατάστημα: οι προτεινόμενες ώρες του είδους (της πρώτης ανοιχτής μέρας) σε όλες τις ανοιχτές μέρες του,
+   ώστε το βήμα ωραρίου να ξεκινά με τις τρεις απλές ερωτήσεις (HoursEditor). Τα προγράμματα μαθημάτων μένουν ως έχουν. */
+function sameWeek(h: Hours): Hours {
   const gen = h.filter((x) => x.svc === null);
-  const src = gen.some((x) => x.weekday === 1) ? 1 : WEEK.find((d) => gen.some((x) => x.weekday === d));
-  const mon = src == null ? [{ weekday: 1, opens: '09:00', closes: '17:00', svc: null }] : gen.filter((x) => x.weekday === src).map((x) => ({ ...x, weekday: 1 }));
-  return [...h.filter((x) => x.svc !== null), ...mon];
+  const open = WEEK.filter((d) => gen.some((x) => x.weekday === d));
+  const days = open.length ? open : [1, 2, 3, 4, 5];
+  const src = open.length ? gen.filter((x) => x.weekday === open[0]) : [{ opens: '09:00', closes: '17:00' }];
+  return [...h.filter((x) => x.svc !== null), ...days.flatMap((d) => src.map((x) => ({ weekday: d, opens: x.opens, closes: x.closes, svc: null })))];
 }
 
 export default function NewBusiness() {
@@ -163,7 +164,7 @@ export default function NewBusiness() {
     const p = presetData(k);
     setB((x: any) => ({ ...x, category: k, layout: null, theme: null, brand_color: null, ...p.rules }));
     setRemoved((r) => [...r, ...svcs.filter((x) => x.id).map((x) => x.id!)]);
-    setSvcs(p.svcs); setHours(onlyMonday(p.hours));
+    setSvcs(p.svcs); setHours(sameWeek(p.hours));
     setPacks(p.rules.uses_credits && !oldPacks.length ? suggestPacks(k) : []); setPackEdit(null);
   };
   const setCredits = (v: boolean) => {
@@ -239,7 +240,7 @@ export default function NewBusiness() {
     place: { title: 'Πού σε βρίσκουμε;', sub: 'Η πόλη χρειάζεται για την αναζήτηση. Τα υπόλοιπα βοηθούν τον πελάτη να έρθει.' },
     look: { title: 'Δώσε της πρόσωπο', sub: 'Ανέβασε εξώφυλλο και φωτογραφία προφίλ. Μπορείς να τα βάλεις και αργότερα.' },
     services: { title: `${scr.services}`, sub: `${svcKind(cat).badge}. Σου βάλαμε μερικές για αρχή. Πάτα μία για να την αλλάξεις ή να τη σβήσεις, ή πρόσθεσε καινούργια.` },
-    hours: { title: 'Πότε είσαι ανοιχτά;', sub: 'Φτιάξε τη Δευτέρα και πάτα «Ίδιο ωράριο και στις επόμενες μέρες». Μετά κλείσε όποια μέρα δεν δουλεύεις.' },
+    hours: { title: 'Πότε είσαι ανοιχτά;', sub: 'Τρεις ερωτήσεις και τελείωσες.' },
     rules: { title: 'Πώς κλείνουν θέση;', sub: 'Λίγοι κανόνες για τις κρατήσεις σου. Οι προτάσεις ταιριάζουν στο είδος σου.' },
     review: { title: 'Όλα έτοιμα;', sub: 'Ρίξε μια ματιά. Πάτα σε ό,τι θέλεις να αλλάξεις.' },
   };
